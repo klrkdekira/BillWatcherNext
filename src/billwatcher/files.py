@@ -6,7 +6,7 @@ existence-only check ("is there a markdown reading for this document?") be trust
 `sidecar_bytes` is what lets a re-run of a step that changed nothing write nothing, because the
 bytes of an unchanged sidecar are identical rather than merely equivalent.
 
-Extracted from the audit tree of the Postgres-backed system (now under `legacy/`), where the same
+Extracted from the audit tree of the Postgres-backed system (removed in `317c19a`), where the same
 two guarantees were what made a rebuild provably a no-op over an already-correct tree.
 """
 

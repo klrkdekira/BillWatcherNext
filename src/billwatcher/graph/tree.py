@@ -17,8 +17,8 @@ _BULLET_MARKERS = ("- ", "* ")
 class Node:
     """One structural node in the tree step 4 builds and renders.
 
-    Deliberately lighter than the structural node of the Postgres-backed reader (now `legacy/`):
-    no `page`, because
+    Deliberately lighter than the structural node of the retired Postgres-backed reader: no
+    `page`, because
     markdown carries no reliable page signal in general, and no frozen/tuple children, because
     this tree is built incrementally while scanning lines top to bottom.
     """

@@ -26,7 +26,6 @@ A bill that never passed carries no children at all: no dates, no presenter, and
 """
 
 import hashlib
-import html
 import re
 from dataclasses import dataclass
 from xml.etree import ElementTree
@@ -37,6 +36,7 @@ from billwatcher.download.normalize import (
     normalize_text,
     parse_dates,
     same_title,
+    unescape_upstream,
 )
 from billwatcher.download.parse_listing import (
     ListingParseError,
@@ -259,14 +259,11 @@ def parse_archive_year(xml: str, *, source_url: str) -> ParsedListing:
 
 
 def _unescape(value: str) -> str:
-    """Undo the escaping the tree leaks into its own text.
+    """Undo the escaping the tree leaks into its own text; see `unescape_upstream`.
 
-    Titles and presenter names arrive as `Dato&#039; Sri` because the value was HTML-escaped
-    after it had already been escaped once, and one title arrives as `Al-Qur\\'an` from a
-    database escape that was never removed. Both are upstream accidents rather than what
-    Parliament published, and showing either verbatim would put the escaping on our own pages.
+    Showing it verbatim would put upstream's escaping accidents on our own pages.
     """
-    return html.unescape(html.unescape(value)).replace("\\'", "'").replace('\\"', '"').strip()
+    return unescape_upstream(value)
 
 
 def _read_children(

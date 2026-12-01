@@ -13,8 +13,9 @@
 
 `history/` holds the specification the build was driven from (`HANDOFF.md`, ~244 KB), `TODO.md`,
 the previous `status.md`, the first corpus run's runbook, and the operations and data-model notes
-for the Postgres-backed stack now in `legacy/` — including its 2026-08-18 security review and the
-retrieval evaluation sets its search path used.
+for the Postgres-backed stack this project replaced — including its 2026-08-18 security review and
+the retrieval evaluation sets its search path used. That stack's code was removed in `317c19a`;
+`b0bfb77` is the commit to revive it from.
 
 They are archived rather than deleted: much of the reasoning in the code cites them by section, and
 those citations should keep resolving. They describe the project as it was, and are not maintained.

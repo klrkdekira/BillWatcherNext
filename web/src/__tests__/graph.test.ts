@@ -20,7 +20,7 @@ function document(nodes: Record<string, unknown>[], parts: unknown): JsonLdDocum
       {
         "@id": BASE,
         "@type": "akn:bill",
-        "eli:is_realized_by": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
+        "eli:realizes": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
         "eli:language": "ms",
         hasPart: parts,
       },
@@ -53,6 +53,30 @@ describe("readGraph", () => {
     expect(graph.size).toBe(3);
   });
 
+  it("takes the expression as the root, not the work node beside it", () => {
+    // Since SEMANTIC_VERSION 1.1.0 the graph states the work too, linked the ELI way round:
+    // the work `is_realized_by` the expression, which `realizes` it.
+    const graph = readGraph({
+      "@context": {},
+      "@graph": [
+        {
+          "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11",
+          "@type": "eli:LegalResource",
+          "eli:is_realized_by": { "@id": BASE },
+        },
+        {
+          "@id": BASE,
+          "@type": "akn:bill",
+          "eli:realizes": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
+          hasPart: [`${BASE}/~cl_1`],
+        },
+        provision("cl_1", "clause", "1"),
+      ],
+    } as unknown as JsonLdDocument);
+    expect(graph.root?.["@id"]).toBe(BASE);
+    expect(graph.provisions.map((item) => item.number)).toEqual(["1"]);
+  });
+
   it("reads a document that compaction left without an @graph wrapper", () => {
     // A graph with one subject compacts to a bare node. Reading `@graph` alone rendered such a
     // document as a bill with no provisions at all.
@@ -60,7 +84,7 @@ describe("readGraph", () => {
       "@context": {},
       "@id": BASE,
       "@type": "akn:bill",
-      "eli:is_realized_by": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
+      "eli:realizes": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
       "eli:language": "ms",
     } as unknown as JsonLdDocument);
     expect(graph.root?.["@id"]).toBe(BASE);

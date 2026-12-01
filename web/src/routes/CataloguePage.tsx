@@ -1,7 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { CHAMBER_NAMES, FORMAT_NAMES, formatOf, identify, type Work } from "../catalogue";
+import {
+  CHAMBER_NAMES,
+  FORMAT_NAMES,
+  formatOf,
+  identify,
+  STATUS_NAMES,
+  type Work,
+} from "../catalogue";
 import { useCatalogue } from "../CatalogueContext";
 import { useLanguage } from "../LanguageContext";
 import { choose, languagesOf, LANGUAGE_NAMES, titleFor, type Language } from "../language";
@@ -16,6 +23,7 @@ export function CataloguePage() {
   const [onlyPreferred, setOnlyPreferred] = useState(false);
   const [year, setYear] = useState("");
   const [chamber, setChamber] = useState("");
+  const [status, setStatus] = useState("");
   const [shown, setShown] = useState(PAGE);
 
   const catalogue = state.status === "ready" ? state.catalogue : null;
@@ -29,12 +37,19 @@ export function CataloguePage() {
     return [...found].toSorted((a, b) => b - a);
   }, [catalogue]);
 
+  // Only the statuses this release actually carries, in the vocabulary's own order.
+  const statuses = useMemo(() => {
+    const found = new Set((catalogue?.works ?? []).map((work) => work.status ?? "unknown"));
+    return Object.keys(STATUS_NAMES).filter((code) => found.has(code));
+  }, [catalogue]);
+
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return (catalogue?.works ?? []).filter((work) => {
       const identity = identify(work);
       if (year && identity?.year !== Number(year)) return false;
       if (chamber && identity?.chamber !== chamber) return false;
+      if (status && (work.status ?? "unknown") !== status) return false;
       if (onlyPreferred && !languagesOf(work).includes(language)) return false;
       if (!needle) return true;
       // Every title the bill has, not just the one on screen: a reader searching in English for a
@@ -44,7 +59,7 @@ export function CataloguePage() {
         work.uri.toLowerCase().includes(needle)
       );
     });
-  }, [catalogue, query, year, chamber, onlyPreferred, language]);
+  }, [catalogue, query, year, chamber, status, onlyPreferred, language]);
 
   if (state.status === "loading") return <p className="muted">Loading the catalogue…</p>;
   if (state.status === "failed") {
@@ -159,6 +174,23 @@ export function CataloguePage() {
           </select>
         </label>
         <label className="field">
+          <span className="field__label">Status</span>
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setShown(PAGE);
+            }}
+          >
+            <option value="">Any status</option>
+            {statuses.map((code) => (
+              <option key={code} value={code}>
+                {STATUS_NAMES[code]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
           <span className="field__label">Language</span>
           <select
             value={onlyPreferred ? "preferred" : ""}
@@ -232,6 +264,11 @@ function WorkRow({ work, language }: { work: Work; language: Language }) {
         <Link to={chosen?.expression.uri ?? work.uri}>{titleFor(work, language)}</Link>
       </span>
       <span className="work__badges">
+        {work.status && work.status !== "unknown" ? (
+          <span className={work.status === "passed" ? "pill pill--ok" : "pill"}>
+            {STATUS_NAMES[work.status] ?? work.status}
+          </span>
+        ) : null}
         {work.missing ? <span className="pill pill--bad">missing</span> : null}
         {languages.map((code) => (
           <span

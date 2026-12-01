@@ -107,9 +107,9 @@ publish: ## Write the gate-passing dataset into docs/; additive, never deletes
 site: ## Build the React frontend into docs/, beside the dataset
 	cd $(WEB) && $(PNPM) run build
 
-build: markdown graph publish site coverage ## The replicable build: corpus in, complete docs/ out
+build: markdown akn graph publish site coverage ## The replicable build: corpus in, complete docs/ out
 	@echo ""
-	@echo "docs/ is complete. Commit it to publish; GitHub Pages serves this repository's docs/."
+	@echo "docs/ is complete. Commit and push it in the publishing repository (docs -> ../data-parlimen)."
 	@echo "Coverage after this build is in $(COVERAGE_MD)."
 
 rebuild: ## Same as build, but also delete dataset files that are no longer published

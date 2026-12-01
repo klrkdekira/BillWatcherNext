@@ -110,7 +110,7 @@ def verify_store(
         f"present in the store with no step that writes it: {path}"
         for path in store.iter_unexpected_files()
     )
-    expressions: dict[tuple[str, str], list[str]] = {}
+    expressions: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for ref in _listed_documents(store, issues):
         issues.extend(
             _document_issues(store, ref, strict=strict, min_text_coverage=min_text_coverage)
@@ -121,7 +121,9 @@ def verify_store(
 
 
 def _record_expression(
-    store: PipelineStore, ref: StoredDocumentRef, seen: dict[tuple[str, str], list[str]]
+    store: PipelineStore,
+    ref: StoredDocumentRef,
+    seen: dict[tuple[str, str], list[tuple[str, str]]],
 ) -> None:
     """Note which (bill, language) each *published* document claims, for the collision check.
 
@@ -135,10 +137,11 @@ def _record_expression(
     verdict = store.load_structure_gate(**keys) or {}
     language = verdict.get("language")
     if isinstance(language, str) and language:
-        seen.setdefault((ref.bill_slug, language), []).append(ref.doc_key)
+        digest = sha256_of(store.load_akn(**keys) or b"")
+        seen.setdefault((ref.bill_slug, language), []).append((ref.doc_key, digest))
 
 
-def _collision_issues(seen: dict[tuple[str, str], list[str]]) -> list[str]:
+def _collision_issues(seen: dict[tuple[str, str], list[tuple[str, str]]]) -> list[str]:
     """Report two documents claiming one Expression IRI.
 
     ADR-024 records that this scheme carries no version component, so two documents of one bill in
@@ -149,10 +152,16 @@ def _collision_issues(seen: dict[tuple[str, str], list[str]]) -> list[str]:
     nothing anywhere saying so. Detection costs one dictionary, and it turns "not representable"
     into "not representable, and you will be told".
     """
+    # Only documents whose Akoma Ntoso differs are a collision. The ordinary case is one bill
+    # linked from both chambers' listings — the same file, or the same bill with a cover page
+    # merged in front — and then the IRI resolves to the same structure whichever document
+    # publishes it, so there is nothing to choose between (measured 2026-12-01: all 123 reported
+    # pairs were this).
     return [
-        f"two documents claim one expression iri ({slug}, {language}): {', '.join(sorted(keys))}"
-        for (slug, language), keys in sorted(seen.items())
-        if len(keys) > 1
+        f"two documents claim one expression iri ({slug}, {language}): "
+        f"{', '.join(sorted(key for key, _ in claims))}"
+        for (slug, language), claims in sorted(seen.items())
+        if len({digest for _, digest in claims}) > 1
     ]
 
 

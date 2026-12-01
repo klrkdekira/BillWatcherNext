@@ -10,6 +10,7 @@ from billwatcher.download.documents import _session_urls, doc_key, fetch_documen
 from billwatcher.download.fetch import Fetcher
 from billwatcher.download.policy import CrawlPolicy
 from billwatcher.store import FileStore
+from tests.support import NO_ROBOTS
 
 POLICY = CrawlPolicy("BillWatcherNext-pipeline-test/0.1 (+https://www.parlimen.gov.my/about)")
 
@@ -45,7 +46,12 @@ def _fetcher(routes: dict[str, tuple[int, bytes]]) -> Fetcher:
             status, content=body, headers={"Content-Type": "application/pdf"}, request=request
         )
 
-    return Fetcher(POLICY, transport=httpx.MockTransport(handler), sleep=lambda _delay: None)
+    return Fetcher(
+        POLICY,
+        known_robots=NO_ROBOTS,
+        transport=httpx.MockTransport(handler),
+        sleep=lambda _delay: None,
+    )
 
 
 def seed_bill(store: FileStore, *, slug: str, urls: list[str]) -> None:
@@ -258,7 +264,12 @@ def _language_scoped_fetcher(pdfs: dict[str, bytes]) -> tuple[Fetcher, list[str]
             200, content=pdfs[url], headers={"Content-Type": "application/pdf"}, request=request
         )
 
-    fetcher = Fetcher(POLICY, transport=httpx.MockTransport(handler), sleep=lambda _delay: None)
+    fetcher = Fetcher(
+        POLICY,
+        known_robots=NO_ROBOTS,
+        transport=httpx.MockTransport(handler),
+        sleep=lambda _delay: None,
+    )
     return fetcher, order
 
 

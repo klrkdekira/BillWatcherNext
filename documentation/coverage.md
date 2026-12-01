@@ -96,14 +96,7 @@ for documents upstream does not publish.
 
 127 reading(s) are dropped by `publish` because another reading of the same bill and language already claims their Expression IRI. ADR-024's scheme carries no chamber component, and a bill that passes through both chambers has one document per chamber per language.
 
-**123 of them cost nothing**: the two chambers link the same file, so the dropped reading is byte-identical to the one that was kept.
-
-**4 lose text that differs** — this is the real consequence of the limitation, and the served corpus is missing one version of each:
-
-- `dr-28-2023 (en): doc-5242c71d, doc-e7739a1e`
-- `dr-28-2023 (ms): doc-19825d20, doc-ccee2059`
-- `dr-33-2025 (en): doc-3e39ae75, doc-6d73f773`
-- `dr-33-2025 (ms): doc-3001abdb, doc-ea08a68e`
+**127 of them cost nothing**: the two chambers link the same file, or the same bill with a cover page merged in front, so the dropped reading says exactly what the kept one does.
 
 123 of these also collide among promoted Akoma Ntoso, which is what `verify` reports.
 
@@ -165,5 +158,5 @@ dr-9-2006 [en] https://www.parlimen.gov.my/files/billindex/pdf/2006/DR92006E.pdf
 
 ---
 
-Generated 2026-09-02T15:39:13.286317+00:00 · read-only; nothing here was written by
+Generated 2026-12-01T04:53:47.190926+00:00 · read-only; nothing here was written by
 this report. Run `billwatcher coverage` to regenerate.

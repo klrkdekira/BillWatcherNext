@@ -37,7 +37,7 @@ from typing import Any
 
 from billwatcher.download.documents import VERSION as DOCUMENT_VERSION
 from billwatcher.download.documents import doc_key as document_key
-from billwatcher.markdown.reading import NO_TEXT_LAYER
+from billwatcher.markdown.reading import NO_TEXT_LAYER, same_reading
 from billwatcher.store import PipelineStore, keys_for
 
 # The published languages, in report order. `unsettled` is appended by the reader rather than
@@ -359,8 +359,12 @@ def build_report(
         names = ", ".join(key for key, _ in sorted(entries))
         published_collisions.append(f"{slug} ({language}): {names}")
         # Digests compared from the provenance records rather than by re-hashing the markdown:
-        # the same answer, without reading half a gigabyte of text to get it.
-        if len({digest for _, digest in entries}) > 1:
+        # the same answer, without reading half a gigabyte of text to get it. Only when they
+        # differ is the text read, because a copy with a cover page merged in front differs in
+        # its page numbering alone (`same_reading`).
+        if len({digest for _, digest in entries}) > 1 and not _same_readings(
+            store, slug, [key for key, _ in entries]
+        ):
             published_conflicts.append(f"{slug} ({language}): {names}")
     listings_by_language, years = _archive_years(store)
     published_works, published_expressions = _read_published(site_root)
@@ -689,8 +693,9 @@ def render_markdown(report: CoverageReport) -> str:
             "ADR-024's scheme carries no chamber component, and a bill that passes through both "
             "chambers has one document per chamber per language.",
             "",
-            f"**{harmless:,} of them cost nothing**: the two chambers link the same file, so the "
-            "dropped reading is byte-identical to the one that was kept.",
+            f"**{harmless:,} of them cost nothing**: the two chambers link the same file, or the "
+            "same bill with a cover page merged in front, so the dropped reading says exactly "
+            "what the kept one does.",
             "",
         ]
         if report.published_conflicts:
@@ -756,3 +761,11 @@ def _documents_without_a_text_layer(store: PipelineStore) -> set[tuple[str, str]
             if isinstance(slug, str) and isinstance(key, str):
                 unreadable.add((slug, key))
     return unreadable
+
+
+def _same_readings(store: PipelineStore, slug: str, doc_keys: list[str]) -> bool:
+    texts = [
+        store.load_markdown(bill_slug=slug, doc_key=key, version=DOCUMENT_VERSION)
+        for key in doc_keys
+    ]
+    return all(same_reading(texts[0], text) for text in texts[1:])

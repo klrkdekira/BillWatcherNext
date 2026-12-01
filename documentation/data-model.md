@@ -88,8 +88,11 @@ docs/
 └── index.html, 404.html, assets/, .nojekyll     the frontend
 ```
 
-`index.json` carries one entry per work, each with its expressions, each with the root-relative
-paths of its published files and — where there is a reading — the measured quality of that reading,
+`index.json` states the dataset's `licence` (`{name, url}`, or `null` when none is granted) and
+carries one entry per work: its `status`, `first_reading` date and per-chamber `chambers` list in
+passage order (status, presenter, dated readings, as the listings printed them; ADR-045), and its expressions,
+each with the root-relative paths of its published files and — where there is a reading — the
+measured quality of that reading,
 including whether the pipeline flagged it `suspect`. A consumer can filter on that without
 re-deriving anything, and one who ignores it gets the whole corpus rather than a silently trimmed
 part of it.
@@ -102,8 +105,13 @@ from the digest list.
 
 The JSON-LD and the N-Quads are serialised from one `rdflib.Dataset`, so they cannot disagree.
 Provisions relate by `eli:has_part` / `eli:is_part_of`, carry `eli:number` and, where the document
-printed one, a `schema:name` heading tagged with its language. The expression node carries
-`eli:is_realized_by` back to the work, `eli:language`, and `eli:jurisdiction`.
+printed one, a `schema:name` heading tagged with its language. The expression node is an
+`eli:LegalExpression` that `eli:realizes` its work, with `eli:language` and `eli:jurisdiction`.
+The work node is stated beside it (ADR-045): an `eli:LegalResource` that `eli:is_realized_by` the
+expression, with `eli:id_local` (`DR-15-2026`), `schema:creativeWorkStatus` (the status in the
+last chamber the bill reached) and `schema:datePublished` (its first reading in the chamber it
+began in). Before `SEMANTIC_VERSION` 1.1.0 the expression asserted `eli:is_realized_by` back to
+the work, which is ELI's inverse direction.
 
 A provision's identifier is its path through the tree, and the tree has a place for every printed
 shape the gate can check. Beyond the usual hierarchy — Part, Chapter, clause, subsection,

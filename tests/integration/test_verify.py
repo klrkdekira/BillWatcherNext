@@ -9,7 +9,7 @@ from billwatcher.graph.structure import MarkdownStructureExtractor, RegexMarkdow
 from billwatcher.graph.tree import Node
 from billwatcher.provenance import build_record
 from billwatcher.store import FileStore, sha256_of
-from billwatcher.verify import ISSUE_LIMIT, verify_store
+from billwatcher.verify import ISSUE_LIMIT, _collision_issues, verify_store
 from billwatcher.version import SEMANTIC_VERSION
 
 MARKDOWN = """\
@@ -412,3 +412,17 @@ def test_the_report_is_bounded_and_says_how_much_it_left_out(tmp_path) -> None:
 
 def test_an_empty_store_is_clean(tmp_path) -> None:
     assert verify_store(FileStore(tmp_path)) == []
+
+
+def test_two_documents_claiming_one_iri_collide_only_when_their_structure_differs() -> None:
+    """The same bill linked from both chambers' listings, as the same file or with a cover page
+    merged in front, resolves to one structure whichever document publishes it: not a collision.
+    Two different structures behind one IRI are, and are named."""
+    claims = {
+        ("dr-1-2025", "ms"): [("doc-a", "same"), ("doc-b", "same")],
+        ("dr-2-2025", "ms"): [("doc-c", "one"), ("doc-d", "other")],
+        ("dr-3-2025", "ms"): [("doc-e", "alone")],
+    }
+    assert _collision_issues(claims) == [
+        "two documents claim one expression iri (dr-2-2025, ms): doc-c, doc-d"
+    ]

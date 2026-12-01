@@ -757,3 +757,50 @@ def test_a_listed_bill_with_nothing_publishable_appears_as_missing(tmp_path) -> 
     assert by_uri["/akn/my/bill/dr/2026/16"]["missing"]["reason"] == "download"
     assert by_uri["/akn/my/bill/dr/2026/16"]["expressions"] == []
     assert by_uri["/akn/my/bill/dr/2026/17"]["missing"]["reason"] == "listing"
+
+
+def test_the_catalogue_states_its_licence_or_that_none_is_granted(tmp_path) -> None:
+    store = FileStore(tmp_path / "store")
+    seed(store, record=bill(15), doc_key="doc-passing")
+
+    unlicensed, licensed = tmp_path / "unlicensed", tmp_path / "licensed"
+    publish_dataset(store, site_root=unlicensed, publication_mode="metadata")
+    cc_by = ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/")
+    publish_dataset(store, site_root=licensed, publication_mode="metadata", licence=cc_by)
+
+    # `null`, not absent: a consumer reads "no licence granted" rather than guessing from a gap.
+    assert json.loads((unlicensed / "index.json").read_text())["licence"] is None
+    assert json.loads((licensed / "index.json").read_text())["licence"] == {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+    }
+
+
+def test_each_work_carries_its_passage_through_parliament(tmp_path) -> None:
+    store = FileStore(tmp_path / "store")
+    record = {
+        **bill(15),
+        "chambers": {
+            "dewan_rakyat": {
+                "status_normalized": "passed",
+                "presenter": "Menteri",
+                "dates": {"first_reading": [{"start": "2026-03-02", "end": None}]},
+            },
+            "dewan_negara": {"status_normalized": "first_read", "dates": {}},
+        },
+    }
+    seed(store, record=record, doc_key="doc-passing")
+    root = tmp_path / "site"
+
+    publish_dataset(store, site_root=root, publication_mode="metadata")
+
+    (work,) = json.loads((root / "index.json").read_text())["works"]
+    assert work["status"] == "first_read"  # the last chamber the bill reached
+    assert work["first_reading"] == "2026-03-02"
+    assert [entry["chamber"] for entry in work["chambers"]] == ["dewan_rakyat", "dewan_negara"]
+    assert work["chambers"][0] == {
+        "chamber": "dewan_rakyat",
+        "status": "passed",
+        "presenter": "Menteri",
+        "dates": {"first_reading": [{"start": "2026-03-02", "end": None}]},
+    }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Route, Routes } from "react-router";
 
 import { publishedUrl } from "./catalogue";
-import { CatalogueProvider } from "./CatalogueContext";
+import { CatalogueProvider, useCatalogue } from "./CatalogueContext";
 import { LanguageProvider, useLanguage } from "./LanguageContext";
 import { LANGUAGE_ENDONYMS, type LanguagePreference } from "./language";
 import { CataloguePage } from "./routes/CataloguePage";
@@ -141,9 +141,33 @@ export function App() {
               paths under <code>/akn/my/bill/…</code>, and each one dereferences to the bytes it
               names — no API sits between them.
             </p>
+            <Licence />
           </footer>
         </main>
       </CatalogueProvider>
     </LanguageProvider>
+  );
+}
+
+/** The dataset's reuse terms, as `index.json` states them — or plainly, that none are granted. */
+function Licence() {
+  const state = useCatalogue();
+  if (state.status !== "ready") return null;
+  const licence = state.catalogue.licence;
+  if (!licence) {
+    return (
+      <p className="muted">
+        No licence has been granted for this dataset yet. The bills' own text is Parliament's.
+      </p>
+    );
+  }
+  return (
+    <p className="muted">
+      The structure, graph and catalogue are published under{" "}
+      <a href={licence.url} rel="license">
+        {licence.name}
+      </a>
+      . The bills' own text is Parliament's.
+    </p>
   );
 }

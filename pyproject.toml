@@ -45,9 +45,8 @@ packages = ["src/billwatcher"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-# `legacy/` is the Postgres-backed stack, frozen where it stood. It is not built, not imported and
-# not maintained, so holding it to the current lint rules would only produce noise nobody acts on.
-extend-exclude = ["legacy", "web", "docs"]
+# `web/` has its own toolchain (oxlint, oxfmt), and `docs/` is the published tree.
+extend-exclude = ["web", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -61,11 +60,18 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-exclude = ["^legacy/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q -m 'not live'"
 markers = [
   "live: opt-in, low-rate checks against the real Parliament site",
+]
+filterwarnings = [
+  # rdflib 7.6's own N-Quads serializer and parser call `Dataset.contexts()`/`default_context`,
+  # which the same release deprecates. The calls are inside rdflib (its N-Quads and JSON-LD plugins), not
+  # here; scoped to that module so a deprecation our own code triggers still shows.
+  "ignore:Dataset.default_context is deprecated:DeprecationWarning:rdflib",
+  "ignore:Dataset.contexts is deprecated:DeprecationWarning:rdflib",
+  "ignore:ConjunctiveGraph is deprecated:DeprecationWarning:rdflib",
 ]

@@ -47,6 +47,9 @@ BILL = {
 }
 
 BASE_IRI = "https://bills.example"
+# Spelled out rather than `rdflib.namespace.XSD`: pytest's collector probes module attributes, and
+# a closed rdflib namespace answers that probe with a warning.
+XSD_DATE = URIRef("http://www.w3.org/2001/XMLSchema#date")
 IDENTITY = WorkIdentity(doc_type="bill", chamber_code="dr", year=2026, number=15)
 DOCUMENT_IRI = URIRef(f"{BASE_IRI}/akn/my/bill/dr/2026/15/msa@")
 
@@ -122,7 +125,13 @@ def test_the_graph_links_the_document_and_its_provisions_by_has_part_and_is_part
     assert document_iri == DOCUMENT_IRI
     assert (document_iri, RDF.type, AKN["bill"]) in graph
     assert (document_iri, ELI.number, Literal("DR-15-2026")) in graph
-    assert (document_iri, ELI.is_realized_by, URIRef(f"{BASE_IRI}/akn/my/bill/dr/2026/15")) in graph
+    work_iri = URIRef(f"{BASE_IRI}/akn/my/bill/dr/2026/15")
+    # ELI's direction: the expression realizes the work, and the work is realized by it.
+    assert (document_iri, ELI.realizes, work_iri) in graph
+    assert (work_iri, ELI.is_realized_by, document_iri) in graph
+    assert (document_iri, ELI.is_realized_by, work_iri) not in graph
+    assert (document_iri, RDF.type, ELI.LegalExpression) in graph
+    assert (work_iri, RDF.type, ELI.LegalResource) in graph
 
     part_iri = URIRef(f"{document_iri}/~part_I")
     clause_iri = URIRef(f"{document_iri}/~part_I__cl_1")
@@ -235,3 +244,40 @@ def test_n_quads_escapes_quotes_backslashes_and_line_breaks_inside_a_literal() -
     # One line per statement: nothing in the text opened a new one.
     assert len(nquads.splitlines()) == len(list(dataset.quads((None, None, None, None))))
     assert all(line.endswith(" .") for line in nquads.splitlines())
+
+
+def test_the_work_carries_its_status_and_the_day_it_was_tabled() -> None:
+    """Both from the bill record, through `billwatcher.lifecycle`: the status in the last chamber
+    the bill reached, and the first reading in the chamber it started in."""
+    bill = {
+        **BILL,
+        "chambers": {
+            "dewan_rakyat": {
+                "status_normalized": "passed",
+                "dates": {"first_reading": [{"start": "2026-03-02", "end": None}]},
+            },
+            "dewan_negara": {"status_normalized": "first_read"},
+        },
+    }
+    root, expression_uri, doc_type, language = parse_akn(built_xml())
+    dataset, document_iri = build_graph(
+        root,
+        base_iri=BASE_IRI,
+        expression_uri=expression_uri,
+        doc_type=doc_type,
+        language=language,
+        bill=bill,
+        identity=IDENTITY,
+    )
+    graph = dataset.graph(document_iri)
+    work_iri = URIRef(f"{BASE_IRI}/akn/my/bill/dr/2026/15")
+    assert (work_iri, SCHEMA.creativeWorkStatus, Literal("first_read")) in graph
+    assert (work_iri, SCHEMA.datePublished, Literal("2026-03-02", datatype=XSD_DATE)) in graph
+
+
+def test_a_bill_with_no_lifecycle_states_neither_status_nor_date() -> None:
+    dataset, document_iri = graph_of(built_xml())
+    graph = dataset.graph(document_iri)
+    work_iri = URIRef(f"{BASE_IRI}/akn/my/bill/dr/2026/15")
+    assert not list(graph.triples((work_iri, SCHEMA.creativeWorkStatus, None)))
+    assert not list(graph.triples((work_iri, SCHEMA.datePublished, None)))

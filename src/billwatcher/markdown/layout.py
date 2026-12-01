@@ -3,7 +3,7 @@
 Naive text extraction loses the structure Malaysian legislative typography carries in position:
 section numbers hang at the left margin, marginal notes sit in the right margin *on the same
 baseline as the text they annotate*, running heads and page numbers repeat, and schedules
-restart numbering. The Postgres-backed flat-text reader (now `legacy/`) deliberately produced
+restart numbering. The Postgres-backed flat-text reader (removed in `317c19a`) deliberately produced
 flat page text for
 search and keeps doing so; this module produces the second, geometric reading that the structure
 parser and Gate L1 need.

@@ -13,6 +13,7 @@ from billwatcher.download.normalize import (
     normalize_text,
     parse_dates,
     same_title,
+    unescape_upstream,
 )
 
 # Document links are carried in an inline script call, not an href.
@@ -291,8 +292,8 @@ def parse_listing(html: str, *, source_url: str) -> ParsedListing:
                 )
             )
             continue
-        title = values["title"].text
-        status_raw = values["status"].text
+        title = unescape_upstream(values["title"].text)
+        status_raw = unescape_upstream(values["status"].text)
         if not title or not status_raw:
             issues.append(
                 ParseIssue(
@@ -323,7 +324,9 @@ def parse_listing(html: str, *, source_url: str) -> ParsedListing:
         # The expanded detail carries the dates and the presenter on the live listing.
         detail = tuple(pair for cell in row for pair in cell.detail)
         detail_labels.append([label for label, _value in detail])
-        presenter = _presenter_from(detail) or _text_of(values.get("presenter")) or None
+        presenter = (
+            unescape_upstream(_presenter_from(detail) or _text_of(values.get("presenter"))) or None
+        )
         record = ParsedListingBill(
             identifier=identifier,
             title=title,

@@ -15,6 +15,9 @@ export interface JsonLdNode {
   "@type"?: string | string[];
   "eli:number"?: string;
   "eli:language"?: string;
+  /** On the expression: the work it realizes. */
+  "eli:realizes"?: { "@id": string };
+  /** On the work: the expression realizing it. */
   "eli:is_realized_by"?: { "@id": string };
   "schema:name"?: { "@language": string; "@value": string } | string;
   hasPart?: string[] | string;
@@ -116,8 +119,9 @@ export function readGraph(document: JsonLdDocument): ExpressionGraph {
   const nodes = new Map<string, JsonLdNode>();
   for (const node of graph) nodes.set(pathOf(node["@id"]), node);
 
-  // The expression is the node that realises a work; everything else hangs off it by `hasPart`.
-  const root = graph.find((node) => node["eli:is_realized_by"] !== undefined) ?? null;
+  // The expression is the node that realizes a work; everything else hangs off it by `hasPart`.
+  // The work node is in the graph too (`eli:is_realized_by`), but it holds no provisions.
+  const root = graph.find((node) => node["eli:realizes"] !== undefined) ?? null;
 
   const seen = new Set<string>();
   const build = (id: string): Provision | null => {

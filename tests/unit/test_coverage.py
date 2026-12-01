@@ -473,3 +473,29 @@ def test_the_same_file_linked_from_both_chambers_is_a_collision_that_costs_nothi
     assert len(report.published_collisions) == 1
     assert report.published_conflicts == ()
     assert "0 lose differing text; 1 are the same file" in "\n".join(summary_lines(report))
+
+
+def test_a_copy_differing_only_in_page_numbering_costs_nothing(tmp_path) -> None:
+    """A chamber's copy with a cover page merged in front: different bytes, different page
+    markers, the same words. Dropping it loses nothing, so it is not a conflict."""
+    store = FileStore(tmp_path)
+    dn = "https://www.parlimen.gov.my/files/billindex/pdf/2023/DR%2028%20-%20BM_merged.pdf"
+    dr = "https://www.parlimen.gov.my/files/billindex/pdf/2023/DR%2028%20-%20BM.pdf"
+    seed(
+        store,
+        "dr-28-2023",
+        titles={"raw_ms": "RUU"},
+        documents=[
+            {"url": dn, "chamber": "dewan_negara", "languages": ["ms"]},
+            {"url": dr, "chamber": "dewan_rakyat", "languages": ["ms"]},
+        ],
+    )
+    for url in (dn, dr):
+        store_pdf(store, "dr-28-2023", url)
+    read(store, "dr-28-2023", dn, language="ms", text="<!-- page 2 -->\n\n# RUU\n")
+    read(store, "dr-28-2023", dr, language="ms", text="<!-- page 1 -->\n\n# RUU\n")
+
+    report = build_report(store, now=FIXED_NOW)
+
+    assert len(report.published_collisions) == 1
+    assert report.published_conflicts == ()

@@ -148,6 +148,22 @@ def read_document_markdown(content: bytes) -> LocalReading:
     return _result(started, status, markdown, document.page_count, blocks=blocks)
 
 
+_PAGE_MARKER_RE = re.compile(r"^<!-- page \d+ -->\n?", re.MULTILINE)
+
+
+def same_reading(left: str | None, right: str | None) -> bool:
+    """Whether two readings say the same thing, page numbering aside.
+
+    One bill is commonly linked from both chambers' listings, and some of those copies are the
+    printed bill with a cover page merged in front (`DR 28 - BM_merged.pdf`). Every page marker
+    then counts from a different start while every word is the same, and treating that as two
+    different texts reported four bills as conflicting whose Akoma Ntoso was byte-identical.
+    """
+    if left is None or right is None:
+        return left is right
+    return _PAGE_MARKER_RE.sub("", left) == _PAGE_MARKER_RE.sub("", right)
+
+
 def measure(markdown: str) -> dict[str, float]:
     """Two cheap signals for how much this reading needs a second opinion.
 

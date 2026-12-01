@@ -723,6 +723,9 @@ def publish_command(
         publication_mode=settings.publication_mode,
         representations=settings.site_representations,
         prune=prune,
+        licence=(
+            (settings.site_licence, settings.site_licence_url) if settings.site_licence else None
+        ),
     )
     _report(
         store,

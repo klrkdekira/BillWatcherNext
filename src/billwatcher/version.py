@@ -159,8 +159,14 @@ AKN_VERSION = "1.6.0"
 # never at a year wrapped onto its own line (`2009. [ ]`).
 STRUCTURE_GATE_VERSION = "1.4.0"
 # The Akoma Ntoso -> ELI JSON-LD / RDF N-Quads graph construction (ADR-023, ADR-028).
-SEMANTIC_VERSION = "1.0.0"
+# 1.1.0: the expression `eli:realizes` its work (1.0.0 asserted `eli:is_realized_by`, which is
+#        the inverse: work -> expression). Expression typed `eli:LegalExpression`; the work node
+#        is stated (`eli:LegalResource`, `eli:is_realized_by`, `eli:id_local`,
+#        `schema:creativeWorkStatus`, `schema:datePublished`) from `billwatcher.lifecycle`.
+SEMANTIC_VERSION = "1.1.0"
 # The corpus -> published site tree projection (ADR-029, ADR-033): definition shapes, catalogue,
 # redaction boundary and checksum format.
 # 1.1.0: the published structural vocabulary gains `article` and `list` (ADR-043).
-STATIC_EXPORT_VERSION = "1.1.0"
+# 1.2.0: each catalogue work carries `status`, `first_reading` and per-chamber `chambers`
+#        (status, presenter, dated readings) from the bill record (`billwatcher.lifecycle`).
+STATIC_EXPORT_VERSION = "1.2.0"

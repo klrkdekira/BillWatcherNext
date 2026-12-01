@@ -175,15 +175,16 @@ make rebuild    # markdown → akn → graph → publish --prune → site
 The default exists because a build run while the corpus was mid-repair found nothing to emit, and
 would have deleted the published tree that was by then the only surviving copy of it.
 
-To publish, commit `docs/` and push; GitHub Pages serves it from this repository. Before doing so,
+To publish, commit and push in the publishing repository: `docs` is a link to its checkout
+(`../data-parlimen`), which GitHub Pages serves, and this repository ignores it. Before doing so,
 confirm the tree is what you think it is:
 
 ```sh
-git status --short docs
-python3 -c "import json; d=json.load(open('docs/index.json')); \
-  print(d['publication_mode'], d['representations'], len(d['works']), 'works')"
-cat docs/CNAME
+git -C docs status --short | head
+jq '{publication_mode, representations, works: (.works | length)}' docs/index.json
 ```
+
+A path-hosted tree (`SITE_PREFIX=host/path`) carries no `CNAME`; only a domain apex gets one.
 
 ## Quality gates
 

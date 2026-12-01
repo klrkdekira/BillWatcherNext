@@ -143,31 +143,40 @@ function ExpressionView({ work, expression }: { work: Work; expression: Expressi
   );
 }
 
-/** A hook rather than three copies: every tab fetches one published file and shows what happened. */
-function usePublished<T>(path: string, read: (response: Response) => Promise<T>) {
-  const [state, setState] = useState<
-    { status: "loading" } | { status: "ready"; value: T } | { status: "failed"; error: string }
-  >({ status: "loading" });
+type Published<T> =
+  | { status: "loading" }
+  | { status: "ready"; value: T }
+  | { status: "failed"; error: string };
+
+/**
+ * A hook rather than three copies: every tab fetches one published file and shows what happened.
+ *
+ * The settled result is stored with the path it answers, and "loading" is derived rather than set:
+ * a result for another path is stale by construction, so navigating never shows the previous
+ * file's content and the effect never sets state synchronously.
+ */
+function usePublished<T>(path: string, read: (response: Response) => Promise<T>): Published<T> {
+  const [settled, setSettled] = useState<{
+    path: string;
+    result: Exclude<Published<T>, { status: "loading" }>;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: "loading" });
     fetchPublished(path)
       .then(read)
       .then((value) => {
-        if (!cancelled) setState({ status: "ready", value });
+        if (!cancelled) setSettled({ path, result: { status: "ready", value } });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "failed", error: String(error) });
+        if (!cancelled) setSettled({ path, result: { status: "failed", error: String(error) } });
       });
     return () => {
       cancelled = true;
     };
-    // `read` is a stable module-level function at every call site; the path is what changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path]);
+  }, [path, read]);
 
-  return state;
+  return settled?.path === path ? settled.result : { status: "loading" };
 }
 
 const asText = (response: Response) => response.text();

@@ -8,6 +8,7 @@ from billwatcher.markdown.reading import (
     lines_to_markdown,
     measure,
     read_document_markdown,
+    same_reading,
 )
 from billwatcher.store import FileStore
 from tests.support.pdfs import sample_bill
@@ -513,3 +514,13 @@ def test_the_assembly_writes_one_geometry_record_per_markdown_block() -> None:
     assert parts[2].startswith("<!-- marginal:") and blocks[2]["role"] == "marginal"
     assert blocks[3]["indent"] == 48.0
     assert parts[4] == "<!-- page 2 -->"
+
+
+def test_a_copy_with_a_cover_page_merged_in_front_is_the_same_reading() -> None:
+    # `DR 28 - BM.pdf` and `DR 28 - BM_merged.pdf`, 2026-12-01: every page marker one higher.
+    printed = "<!-- page 1 -->\n\n1. Tajuk ringkas.\n\n<!-- page 2 -->\n\n2. Tafsiran.\n"
+    merged = "<!-- page 2 -->\n\n1. Tajuk ringkas.\n\n<!-- page 3 -->\n\n2. Tafsiran.\n"
+    assert same_reading(printed, merged)
+    assert not same_reading(printed, merged.replace("Tafsiran", "Pindaan"))
+    assert same_reading(None, None)
+    assert not same_reading(printed, None)

@@ -4,11 +4,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from billwatcher.download.policy import CrawlPolicy
+from billwatcher.download.robots import RobotsPolicy, parse_robots
 
 _SAFE_HEADERS = frozenset(
     {"content-type", "content-length", "etag", "last-modified", "cache-control", "retry-after"}
@@ -33,6 +34,16 @@ class FetchResult:
 
 class ResponseTooLarge(ValueError):
     pass
+
+
+class RobotsRefused(PermissionError):
+    """The host's robots.txt does not permit this request, or could not be read (RFC 9309 2.3.1.4:
+    an unreachable robots.txt means the whole site is disallowed)."""
+
+
+# The two answers RFC 9309 gives without a parsed file. `None` in the per-host cache means "allow
+# everything" (a 4xx: no robots.txt exists); `_DISALLOW_ALL` means the file could not be read.
+_DISALLOW_ALL = "disallow-all"
 
 
 # Transport failures where the request was never answered. A GET is idempotent, so retrying is
@@ -76,6 +87,7 @@ class Fetcher:
         sleep: Callable[[float], None] = time.sleep,
         max_attempts: int = 3,
         max_redirects: int = 5,
+        known_robots: Mapping[str, RobotsPolicy | None] | None = None,
     ) -> None:
         self.policy = policy
         self.sleep = sleep
@@ -86,6 +98,11 @@ class Fetcher:
         # have fetched them back to back — the one place the delay mattered most was the one place
         # nobody had put it. Enforced per request, it cannot be forgotten by a new caller.
         self._earliest_next_request = 0.0
+        # robots.txt per host, read once per run on the first request to that host — here rather
+        # than in a step for the same reason the delay is: a new caller cannot forget it.
+        # `known_robots` seeds that cache (host -> policy, or `None` for "no robots.txt"); a test of
+        # some other behaviour uses it so its transport is not asked for robots.txt.
+        self._robots: dict[str, RobotsPolicy | str | None] = dict(known_robots or {})
         self.client = httpx.Client(
             transport=transport,
             follow_redirects=False,
@@ -125,12 +142,49 @@ class Fetcher:
     def get(
         self, url: str, *, etag: str | None = None, last_modified: str | None = None
     ) -> FetchResult:
+        """One polite GET. Refuses (`RobotsRefused`) what the host's robots.txt disallows."""
+        self.policy.validate_url(url)
+        if _is_robots_url(url):
+            result = self._timed_get(url, etag=None, last_modified=None)
+            self._robots[_host(url)] = _robots_answer(result)
+            return result
+        self._check_robots(url)
+        return self._timed_get(url, etag=etag, last_modified=last_modified)
+
+    def _timed_get(self, url: str, *, etag: str | None, last_modified: str | None) -> FetchResult:
         try:
             return self._get(url, etag=etag, last_modified=last_modified)
         finally:
             # Measured from the end of the request: a slow response has already given the server
             # its breathing room, and a failed one still counts as load.
-            self._earliest_next_request = time.monotonic() + self.policy.delay_seconds
+            self._earliest_next_request = time.monotonic() + self._delay_seconds()
+
+    def _check_robots(self, url: str) -> None:
+        host = _host(url)
+        if host not in self._robots:
+            robots_url = f"https://{host}/robots.txt"
+            try:
+                self.get(robots_url)
+            except Exception as error:
+                self._robots[host] = _DISALLOW_ALL
+                raise RobotsRefused(
+                    f"robots.txt unreachable, so {host} is off limits: {error}"
+                ) from error
+        answer = self._robots[host]
+        if answer == _DISALLOW_ALL:
+            raise RobotsRefused(f"robots.txt for {host} could not be read; the site is off limits")
+        if isinstance(answer, RobotsPolicy) and not answer.permits(self.policy.user_agent, url):
+            raise RobotsRefused(f"robots.txt disallows {url}")
+
+    def _delay_seconds(self) -> float:
+        """The policy delay, or a longer `Crawl-delay` the site asks for. Never shorter."""
+        delays = [self.policy.delay_seconds]
+        for answer in self._robots.values():
+            if isinstance(answer, RobotsPolicy):
+                asked = answer.crawl_delay(self.policy.user_agent)
+                if asked is not None:
+                    delays.append(asked)
+        return max(delays)
 
     def _get(
         self, url: str, *, etag: str | None = None, last_modified: str | None = None
@@ -221,3 +275,24 @@ class Fetcher:
             except (TypeError, ValueError):
                 pass
         return min(2.0**attempt, 30.0)
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).hostname or ""
+
+
+def _is_robots_url(url: str) -> bool:
+    return urlsplit(url).path == "/robots.txt"
+
+
+def _robots_answer(result: FetchResult) -> RobotsPolicy | str | None:
+    """RFC 9309 2.3.1: a 2xx is the policy, a 4xx means none exists (allow all), and anything
+    else — a 5xx after retries, or a body that is not UTF-8 — means the site is disallowed."""
+    if 200 <= result.status_code < 300:
+        try:
+            return parse_robots(result.body, fetched_url=result.final_url)
+        except (UnicodeDecodeError, ValueError):
+            return _DISALLOW_ALL
+    if 400 <= result.status_code < 500:
+        return None
+    return _DISALLOW_ALL

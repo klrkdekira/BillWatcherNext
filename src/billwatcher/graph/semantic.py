@@ -42,7 +42,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from rdflib import Dataset, Graph, Literal, Namespace, URIRef
-from rdflib.namespace import RDF
+from rdflib.namespace import RDF, XSD
 
 from billwatcher.files import sidecar_bytes
 from billwatcher.frbr import (
@@ -54,6 +54,7 @@ from billwatcher.frbr import (
 from billwatcher.graph.render import AKN_NS
 from billwatcher.graph.tree import Node
 from billwatcher.graph.vocabulary import AKN_ELEMENTS, HCONTAINER_TYPES
+from billwatcher.lifecycle import first_published, overall_status
 from billwatcher.provenance import build_record, needs_rebuild
 from billwatcher.reporting import StepFailure, StepResult, describe_error
 from billwatcher.store import PipelineStore, StoredDocumentRef, keys_for, sha256_of
@@ -171,19 +172,28 @@ def build_graph(
     dataset = Dataset()
     graph = dataset.graph(document_iri)
 
+    jurisdiction = URIRef("http://publications.europa.eu/resource/authority/country/MYS")
+    work_iri = URIRef(f"{base_iri}{identity.work_uri}")
     graph.add((document_iri, RDF.type, AKN[doc_type]))
-    graph.add(
-        (
-            document_iri,
-            ELI.jurisdiction,
-            URIRef("http://publications.europa.eu/resource/authority/country/MYS"),
-        )
-    )
-    graph.add((document_iri, ELI.is_realized_by, URIRef(f"{base_iri}{identity.work_uri}")))
+    graph.add((document_iri, RDF.type, ELI.LegalExpression))
+    graph.add((document_iri, ELI.jurisdiction, jurisdiction))
+    # ELI's direction: a LegalResource `is_realized_by` its LegalExpression, and the expression
+    # `realizes` the resource. Both are stated, so a consumer can walk either way.
+    graph.add((document_iri, ELI.realizes, work_iri))
     graph.add((document_iri, ELI.language, Literal(language)))
+    graph.add((work_iri, RDF.type, ELI.LegalResource))
+    graph.add((work_iri, ELI.is_realized_by, document_iri))
+    graph.add((work_iri, ELI.jurisdiction, jurisdiction))
     identifier = bill.get("identifier") or {}
     if identifier.get("normalized"):
         graph.add((document_iri, ELI.number, Literal(str(identifier["normalized"]))))
+        graph.add((work_iri, ELI.id_local, Literal(str(identifier["normalized"]))))
+    status = overall_status(bill)
+    if status != "unknown":
+        graph.add((work_iri, SCHEMA.creativeWorkStatus, Literal(status)))
+    published = first_published(bill)
+    if published:
+        graph.add((work_iri, SCHEMA.datePublished, Literal(published, datatype=XSD.date)))
     title = (bill.get("titles") or {}).get(f"raw_{language}") or (bill.get("titles") or {}).get(
         "raw_ms"
     )

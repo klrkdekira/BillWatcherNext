@@ -98,7 +98,8 @@ make build
 ```
 
 Offline, from the corpus to a complete `docs/`. It runs five steps in order, and each skips work
-that is already current:
+that is already current — a parser or reader version bump in `version.py` is what makes a step
+redo work it already did:
 
 | Step | What it does | Roughly |
 | --- | --- | --- |
@@ -136,12 +137,14 @@ ls docs/akn/my/bill/dr/2024/11/          # msa@.md, eng@.md, and a graph if it p
 
 ### 6. Publish
 
-`docs/` is a complete, self-contained tree: publishing is copying it into the repository that
-serves <https://cheeleong.dev/data-parlimen/> and pushing there (or point `SITE_ROOT` at that
-checkout and build in place). Before that, confirm the tree is what you think it is:
+`docs/` is a complete, self-contained tree, and in this checkout it *is* the working tree of the
+repository that serves <https://cheeleong.dev/data-parlimen/>: `docs` is a link to
+`../data-parlimen`, and `.gitignore` keeps it out of this repository. Publishing is committing and
+pushing there. On a fresh clone, either make the same link or point `SITE_ROOT` at that checkout.
+Before pushing, confirm the tree is what you think it is:
 
 ```sh
-git status --short docs
+git -C docs status --short | head
 jq '{publication_mode, representations}' docs/index.json
 ```
 
@@ -182,11 +185,10 @@ the detail, and `documentation/structure-audit.md` what is still rejected and wh
 | --- | --- |
 | `src/billwatcher/` | The pipeline. One package per stage: `download`, `markdown`, `graph`, `publish`. |
 | `web/` | The React frontend: a static reader for the published files. |
-| `docs/` | **The published site.** GitHub Pages serves this directory. Committed. |
+| `docs/` | **The published site.** Not tracked here: a link to a checkout of the publishing repository (`../data-parlimen`), which GitHub Pages serves. |
 | `corpus/` | The pipeline's own record: PDFs, markdown, structures, provenance. Local, never committed. |
 | `tests/` | The Python suite. The frontend's lives in `web/src/__tests__/`. |
 | `documentation/` | Decision records, operational notes, and the project's history. |
-| `legacy/` | The Postgres/FastAPI stack this replaced, frozen where it stood. Not built, not imported. |
 
 ### The corpus on disk
 
@@ -278,8 +280,8 @@ then, the only surviving copy.
 ## Publishing is gated, in every environment
 
 A published tree may be mirrored and cannot be withdrawn, so `make publish` refuses unless the
-rights decisions have been asserted — including locally, because `docs/` is committed and a local
-publish is one push away from a permanent one.
+rights decisions have been asserted — including locally, because `docs/` is the working tree of
+the publishing repository and a local publish is one push away from a permanent one.
 
 - `PUBLISH_RIGHTS_CONFIRMED` — publishing at all.
 - `FULL_TEXT_RIGHTS_CONFIRMED` — publishing the source document's own words. Required by

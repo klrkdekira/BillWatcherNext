@@ -96,10 +96,10 @@ def test_generates_jsonld_and_nquads_for_a_document_with_akn(tmp_path) -> None:
 
     directory = version_dir(tmp_path)
     jsonld_doc = json.loads((directory / "document.jsonld").read_text())
-    assert jsonld_doc["@graph"][0]["@id"] == EXPRESSION_IRI
-    assert jsonld_doc["@graph"][0]["eli:is_realized_by"] == {
-        "@id": f"{BASE_IRI}/akn/my/bill/dr/2026/15"
-    }
+    nodes = {node["@id"]: node for node in jsonld_doc["@graph"]}
+    work_iri = f"{BASE_IRI}/akn/my/bill/dr/2026/15"
+    assert nodes[EXPRESSION_IRI]["eli:realizes"] == {"@id": work_iri}
+    assert nodes[work_iri]["eli:is_realized_by"] == {"@id": EXPRESSION_IRI}
 
     nquads = (directory / "document.nq").read_text()
     assert f"<{EXPRESSION_IRI}/~part_I>" in nquads

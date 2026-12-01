@@ -34,12 +34,14 @@ from billwatcher.graph.vocabulary import (
     NODE_LABELS,
     NODE_TYPES,
 )
+from billwatcher.lifecycle import chamber_lifecycle, first_published, overall_status
 from billwatcher.markdown.reading import (
     SUSPECT_HEADING_RATIO,
     SUSPECT_LONE_LETTER_RATE,
     SUSPECT_MIN_BLOCKS,
     SUSPECT_MIN_LONE_LETTERS,
     measure,
+    same_reading,
 )
 from billwatcher.publish.redact import (
     contains_provision_text,
@@ -189,6 +191,7 @@ def publish_dataset(
     representations: RepresentationSet = "jsonld",
     prefix: str | None = None,
     prune: bool = False,
+    licence: tuple[str, str] | None = None,
 ) -> StepResult:
     """Publish every complete, gate-passing Expression and return an auditable count histogram.
 
@@ -202,7 +205,7 @@ def publish_dataset(
     eventually disagree with the citations that dereference to it.
     """
     projection = build_projection(
-        store, publication_mode=publication_mode, representations=representations
+        store, publication_mode=publication_mode, representations=representations, licence=licence
     )
     payloads = dict(projection.payloads)
     if prefix is not None:
@@ -224,8 +227,13 @@ def build_projection(
     *,
     publication_mode: PublicationMode,
     representations: RepresentationSet = "jsonld",
+    licence: tuple[str, str] | None = None,
 ) -> Projection:
-    """Select and render every publishable Expression, plus the definitions and the catalogue."""
+    """Select and render every publishable Expression, plus the definitions and the catalogue.
+
+    `licence` is `(name, url)` for the project's own output, or `None` when the owner has granted
+    none — published as `null`, so a consumer reads "no licence" rather than guessing from absence.
+    """
     extensions = _REPRESENTATION_SETS[representations]
     counts = {
         "documents": 0,
@@ -344,7 +352,7 @@ def build_projection(
         selected.append(candidates[0])
         duplicates = len(candidates) - 1
         counts["skipped_duplicate_expression"] += duplicates
-        if duplicates and len({_candidate_payload(candidate) for candidate in candidates}) > 1:
+        if duplicates and any(not _same_payload(candidates[0], other) for other in candidates[1:]):
             counts["conflicting_expressions"] += 1
 
     payloads = _definition_payloads()
@@ -369,6 +377,7 @@ def build_projection(
             {
                 "uri": candidate.identity.work_uri,
                 "titles": _titles(candidate.bill),
+                **_lifecycle(candidate.bill),
                 "expressions": [],
             },
         )
@@ -419,6 +428,7 @@ def build_projection(
         works[identity.work_uri] = {
             "uri": identity.work_uri,
             "titles": _titles(bill),
+            **_lifecycle(bill),
             "expressions": [],
             "missing": {"reason": reason, "documents_listed": len(listed)},
         }
@@ -428,6 +438,7 @@ def build_projection(
         "publication_mode": publication_mode,
         # So a consumer can tell a JSON-LD-only release from a widened one without crawling.
         "representations": list(extensions),
+        "licence": {"name": licence[0], "url": licence[1]} if licence else None,
         "works": [
             {
                 **works[uri],
@@ -525,10 +536,16 @@ def _candidate_rank(candidate: _Candidate) -> tuple[bool, int, str]:
     )
 
 
-def _candidate_payload(
-    candidate: _Candidate,
-) -> tuple[bytes | None, bytes | None, bytes | None, bytes | None]:
-    return candidate.markdown, candidate.xml, candidate.jsonld, candidate.nquads
+def _same_payload(kept: _Candidate, dropped: _Candidate) -> bool:
+    """Whether dropping `dropped` loses anything: same structure and graph, and the same reading
+    page numbering aside (a copy with a cover page merged in front, `same_reading`)."""
+    if (kept.xml, kept.jsonld, kept.nquads) != (dropped.xml, dropped.jsonld, dropped.nquads):
+        return False
+    return same_reading(_text(kept.markdown), _text(dropped.markdown))
+
+
+def _text(payload: bytes | str | None) -> str | None:
+    return payload.decode("utf-8") if isinstance(payload, bytes) else payload
 
 
 def _publishable_payloads(
@@ -649,6 +666,21 @@ def _titles(bill: dict[str, Any]) -> dict[str, str]:
         if isinstance(value, str) and value.strip():
             titles[language] = value.strip()
     return titles
+
+
+def _lifecycle(bill: dict[str, Any]) -> dict[str, Any]:
+    """The work's passage through Parliament: one summary status, and what each chamber said.
+
+    Status and dates are what the listings published, so they go out in every publication mode;
+    they are not the document's text.
+    """
+    # A list, not a mapping: `sidecar_bytes` sorts keys, and passage order is the point.
+    chambers = [{"chamber": name, **record} for name, record in chamber_lifecycle(bill).items()]
+    entry: dict[str, Any] = {"status": overall_status(bill), "chambers": chambers}
+    published = first_published(bill)
+    if published:
+        entry["first_reading"] = published
+    return entry
 
 
 def _expression_title(bill: dict[str, Any], language: str) -> str | None:

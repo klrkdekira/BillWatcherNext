@@ -24,10 +24,31 @@ export interface Expression {
   reading?: Reading;
 }
 
+export interface DateSpan {
+  start: string;
+  end: string | null;
+}
+
+/** What one chamber's listings said about the bill. */
+export interface ChamberRecord {
+  chamber: "dewan_rakyat" | "dewan_negara" | string;
+  status: string;
+  presenter?: string;
+  dates?: Partial<
+    Record<"first_reading" | "committee_referral" | "second_reading" | "passed", DateSpan[]>
+  >;
+}
+
 export interface Work {
   /** The FRBR Work IRI path, e.g. `/akn/my/bill/dr/2024/11`. */
   uri: string;
   titles: Record<string, string>;
+  /** The status in the last chamber the bill reached (`billwatcher.lifecycle`). */
+  status?: string;
+  /** ISO date of the first reading in the originating chamber: the day it was tabled. */
+  first_reading?: string;
+  /** Per chamber, in the order the bill passes through them. */
+  chambers?: ChamberRecord[];
   expressions: Expression[];
   /** Present when Parliament lists this bill but the release could publish nothing of it. */
   missing?: {
@@ -53,6 +74,8 @@ export interface Catalogue {
   catalogue_version: number;
   publication_mode: "metadata" | "full";
   representations: string[];
+  /** Reuse terms for the project's own output; `null` when none has been granted. */
+  licence?: { name: string; url: string } | null;
   works: Work[];
 }
 
@@ -77,6 +100,39 @@ export const CHAMBER_NAMES: Record<string, string> = {
   dr: "Dewan Rakyat",
   dn: "Dewan Negara",
 };
+
+/** The chamber keys of a work's `chambers` record, which spell the chamber out. */
+export const CHAMBER_RECORD_NAMES: Record<string, string> = {
+  dewan_rakyat: "Dewan Rakyat",
+  dewan_negara: "Dewan Negara",
+};
+
+/** The normalized statuses the pipeline publishes, in words. */
+export const STATUS_NAMES: Record<string, string> = {
+  introduced: "Introduced",
+  tabled: "Tabled",
+  first_read: "First reading",
+  second_read: "Second reading",
+  committee: "In committee",
+  referred: "Referred to committee",
+  third_read: "Third reading",
+  passed: "Passed",
+  withdrawn: "Withdrawn",
+  lapsed: "Lapsed",
+  defeated: "Defeated",
+  unknown: "Unknown",
+};
+
+export const EVENT_NAMES: Record<string, string> = {
+  first_reading: "First reading",
+  committee_referral: "Referred to committee",
+  second_reading: "Second reading",
+  passed: "Passed",
+};
+
+export function formatSpan(span: DateSpan): string {
+  return span.end && span.end !== span.start ? `${span.start} – ${span.end}` : span.start;
+}
 
 export const FORMAT_NAMES: Record<string, string> = {
   md: "Markdown",

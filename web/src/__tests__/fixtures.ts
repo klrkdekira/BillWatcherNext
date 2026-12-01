@@ -16,10 +16,29 @@ export const CATALOGUE: Catalogue = {
   catalogue_version: 1,
   publication_mode: "full",
   representations: ["md", "jsonld", "nq"],
+  licence: { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" },
   works: [
     {
       uri: "/akn/my/bill/dr/2024/11",
       titles: { ms: "RUU Keselamatan Sosial Pekerja (Pindaan) 2024" },
+      status: "passed",
+      first_reading: "2024-07-08",
+      chambers: [
+        {
+          chamber: "dewan_rakyat",
+          status: "passed",
+          presenter: "Menteri Sumber Manusia",
+          dates: {
+            first_reading: [{ start: "2024-07-08", end: null }],
+            passed: [{ start: "2024-07-16", end: "2024-07-17" }],
+          },
+        },
+        {
+          chamber: "dewan_negara",
+          status: "passed",
+          dates: { passed: [{ start: "2024-07-22", end: null }] },
+        },
+      ],
       expressions: [
         {
           uri: "/akn/my/bill/dr/2024/11/msa@",
@@ -94,10 +113,18 @@ Suatu Akta untuk meminda Akta Keselamatan Sosial Pekerja 1969.
 export const JSONLD = {
   "@context": { akn: "http://docs.oasis-open.org/legaldocml/ns/akn/3.0#" },
   "@graph": [
+    // The work node is in every published graph since SEMANTIC_VERSION 1.1.0. It is listed first,
+    // so a reader that took the first node, or any node with an ELI link, would pick it.
+    {
+      "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11",
+      "@type": "eli:LegalResource",
+      "eli:is_realized_by": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11/msa@" },
+      "schema:creativeWorkStatus": "passed",
+    },
     {
       "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11/msa@",
       "@type": "akn:bill",
-      "eli:is_realized_by": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
+      "eli:realizes": { "@id": "https://bills.engineers.my/akn/my/bill/dr/2024/11" },
       "eli:language": "ms",
       // Deliberately out of printed order: the reader must restore 1, 2, 10 rather than 1, 10, 2.
       hasPart: [

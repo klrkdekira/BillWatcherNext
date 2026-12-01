@@ -6,7 +6,7 @@ from datetime import date
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 # The controlled vocabulary a listing status may normalise into. Inlined here when the
-# Postgres-backed system moved to `legacy/`: this parser is now its only consumer, and a shared
+# Postgres-backed system was retired: this parser is now its only consumer, and a shared
 # module read by exactly one caller is indirection rather than sharing. Entries the site has never
 # published are kept — a three-reading legislature will use `third_read`, and `introduced`,
 # `tabled`, `committee` and `lapsed` cost nothing to carry (the bilingual status sweep behind
@@ -104,6 +104,23 @@ class DateRange:
 
 def normalize_text(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", value).split())
+
+
+def unescape_upstream(value: str) -> str:
+    """Undo the escaping upstream leaks into its own text, however many layers deep.
+
+    Titles and presenter names arrive as `Dato&#039; Sri`, `&amp;ndash;` and `Al-Qur\\'an`: values
+    HTML-escaped once, twice or three times, and once database-escaped, before Parliament served
+    them. Both listing shapes carry it — the archive tree and the current listings, whose HTML
+    parser undoes only the outermost layer — so both call this. Unescaping to a fixed point is safe
+    because no legislative title contains a literal entity reference.
+    """
+    for _ in range(4):
+        unescaped = html.unescape(value)
+        if unescaped == value:
+            break
+        value = unescaped
+    return value.replace("\\'", "'").replace('\\"', '"').strip()
 
 
 # `RUU` is the published abbreviation of `Rang Undang-Undang`, and the site uses both forms for

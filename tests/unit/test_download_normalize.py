@@ -9,6 +9,7 @@ from billwatcher.download.normalize import (
     normalize_text,
     parse_dates,
     same_title,
+    unescape_upstream,
 )
 
 
@@ -123,3 +124,22 @@ def test_url_canonicalization_keeps_semantic_query() -> None:
         "HTTPS://WWW.PARLIMEN.GOV.MY:443/doc.pdf?id=4&utm_source=test#fragment"
     )
     assert result == "https://www.parlimen.gov.my/doc.pdf?id=4"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "Employees&#039; Social Security (Amendment) Bill 2024",
+            "Employees' Social Security (Amendment) Bill 2024",
+        ),
+        ("Employees&rsquo; Social Security", "Employees\u2019 Social Security"),
+        ("Hamzah &amp;ndash; Tim. Menteri", "Hamzah \u2013 Tim. Menteri"),
+        ("Dato&amp;amp;#039; Sri", "Dato' Sri"),
+        ("Al-Qur\\'an", "Al-Qur'an"),
+        ("Plain title", "Plain title"),
+    ],
+)
+def test_upstream_escaping_is_undone_however_deep(raw: str, expected: str) -> None:
+    # Live data, 2026-12-01: six bill records carried one of these into the published catalogue.
+    assert unescape_upstream(raw) == expected

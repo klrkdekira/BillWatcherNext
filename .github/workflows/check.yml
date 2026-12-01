@@ -1,0 +1,43 @@
+# Every offline quality gate, on every push and pull request: `make check` in CI.
+#
+# Touches neither corpus/ nor docs/ — the corpus is local and never committed, and the test suite
+# pins every writable root into a temporary directory. The live smoke tests are deselected by
+# pytest's own configuration (`-m 'not live'`), so nothing here contacts Parliament.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          # Vite 8 needs 20.19+; the project is built and tested on 24 and 26.
+          node-version: 24
+
+      - name: Install both locked toolchains
+        run: |
+          uv sync --locked --all-groups
+          corepack enable
+          cd web && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile
+
+      - name: make check
+        run: make check

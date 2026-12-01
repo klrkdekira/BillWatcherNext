@@ -1,6 +1,17 @@
 import { Link, useParams } from "react-router";
 
-import { CHAMBER_NAMES, FORMAT_NAMES, formatOf, MISSING_REASONS, publishedUrl } from "../catalogue";
+import {
+  CHAMBER_NAMES,
+  CHAMBER_RECORD_NAMES,
+  EVENT_NAMES,
+  FORMAT_NAMES,
+  formatOf,
+  formatSpan,
+  MISSING_REASONS,
+  publishedUrl,
+  STATUS_NAMES,
+  type Work,
+} from "../catalogue";
 import { useCatalogue } from "../CatalogueContext";
 import { useLanguage } from "../LanguageContext";
 import { LANGUAGE_NAMES, languagesOf, titleFor } from "../language";
@@ -34,6 +45,8 @@ export function WorkPage() {
       <p className="lede">
         <code>{work.uri}</code>
       </p>
+
+      <Progress work={work} />
 
       {Object.entries(work.titles).length > 1 ? (
         <>
@@ -113,6 +126,44 @@ export function WorkPage() {
             </ul>
           </section>
         ))}
+    </>
+  );
+}
+
+/**
+ * Where the bill is in Parliament, chamber by chamber, as the listings published it.
+ *
+ * The summary status is the last chamber's (see `billwatcher.lifecycle`); the per-chamber rows are
+ * shown beside it because the two chambers publish separately and the reader should see both.
+ */
+function Progress({ work }: { work: Work }) {
+  const chambers = work.chambers ?? [];
+  if (chambers.length === 0) return null;
+  return (
+    <>
+      <h2 className="display">Progress</h2>
+      <p>
+        <span className={work.status === "passed" ? "pill pill--ok" : "pill pill--accent"}>
+          {STATUS_NAMES[work.status ?? "unknown"] ?? work.status}
+        </span>
+        {work.first_reading ? <> · tabled {work.first_reading}</> : null}
+      </p>
+      <dl className="progress">
+        {chambers.map((record) => (
+          <div className="progress__chamber" key={record.chamber}>
+            <dt>
+              {CHAMBER_RECORD_NAMES[record.chamber] ?? record.chamber}:{" "}
+              {STATUS_NAMES[record.status] ?? record.status}
+            </dt>
+            {Object.entries(record.dates ?? {}).map(([event, spans]) => (
+              <dd key={event}>
+                {EVENT_NAMES[event] ?? event}: {(spans ?? []).map(formatSpan).join(", ")}
+              </dd>
+            ))}
+            {record.presenter ? <dd className="muted">Presented by {record.presenter}</dd> : null}
+          </div>
+        ))}
+      </dl>
     </>
   );
 }

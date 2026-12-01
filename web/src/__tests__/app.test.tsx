@@ -6,7 +6,7 @@
  * reaches the right view rather than a blank page, and that the graph is redrawn as the hierarchy
  * the bill has rather than the flat set RDF stores it as.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,10 +61,42 @@ describe("the catalogue", () => {
     ).toBeDefined();
   });
 
+  it("labels each bill with its status and filters on it", async () => {
+    at("/");
+    await screen.findByText("RUU Perbekalan 1990");
+    // One fixture work carries a status; the filter offers only statuses the release has.
+    expect(screen.getAllByText("Passed").length).toBeGreaterThan(0);
+    const select = screen.getByLabelText("Status") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toEqual(["", "passed", "unknown"]);
+    fireEvent.change(select, { target: { value: "passed" } });
+    expect(screen.queryByText("RUU Perbekalan 1990")).toBeNull();
+    expect(screen.getByText("RUU Keselamatan Sosial Pekerja (Pindaan) 2024")).toBeDefined();
+  });
+
+  it("shows a bill's progress through each chamber on its work page", async () => {
+    at("/akn/my/bill/dr/2024/11");
+    expect(await screen.findByText("Progress")).toBeDefined();
+    expect(screen.getByText(/tabled 2024-07-08/)).toBeDefined();
+    expect(screen.getByText("Passed: 2024-07-16 – 2024-07-17")).toBeDefined();
+    expect(screen.getByText("Presented by Menteri Sumber Manusia")).toBeDefined();
+  });
+
   it("explains a missing bill's gap on its own work page", async () => {
     at("/akn/my/bill/dr/2009/12");
     expect(await screen.findByText(/missing from the corpus/i)).toBeDefined();
     expect(screen.getByText(/official links are dead/i)).toBeDefined();
+  });
+
+  it("names the dataset's licence, and says plainly when there is none", async () => {
+    const view = at("/");
+    await screen.findByText("RUU Perbekalan 1990");
+    const link = screen.getByRole("link", { name: "CC BY 4.0" });
+    expect(link.getAttribute("href")).toBe("https://creativecommons.org/licenses/by/4.0/");
+    view.unmount();
+
+    vi.stubGlobal("fetch", serve({ ...TREE, "/index.json": { ...CATALOGUE, licence: null } }));
+    at("/");
+    expect(await screen.findByText(/No licence has been granted/)).toBeDefined();
   });
 
   it("says plainly when the catalogue cannot be read", async () => {
