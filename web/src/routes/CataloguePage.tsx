@@ -1,14 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import {
-  CHAMBER_NAMES,
-  FORMAT_NAMES,
-  formatOf,
-  identify,
-  STATUS_NAMES,
-  type Work,
-} from "../catalogue";
+import { CHAMBER_NAMES, identify, STATUS_NAMES, statusTone, type Work } from "../catalogue";
 import { useCatalogue } from "../CatalogueContext";
 import { useLanguage } from "../LanguageContext";
 import { choose, languagesOf, LANGUAGE_NAMES, titleFor, type Language } from "../language";
@@ -76,45 +69,41 @@ export function CataloguePage() {
     );
   }
 
+  const total = state.catalogue.works.length;
   const expressions = state.catalogue.works.reduce(
-    (total, work) => total + work.expressions.length,
+    (count, work) => count + work.expressions.length,
     0,
   );
   const missing = state.catalogue.works.filter((work) => work.missing).length;
+  const groups = byYear(matches);
+  const filtered = matches.length !== total;
+
+  const visible = firstRows(groups, shown);
 
   return (
     <>
-      <p className="eyebrow">Parlimen Malaysia · Parliament of Malaysia</p>
       <h1 className="display">Bills of the Malaysian Parliament</h1>
       <p className="lede">
-        Every bill below was downloaded as its published PDF, read into markdown locally, and
-        serialised into a semantic knowledge graph on a stable FRBR identifier. The files are the
-        product: this page is only a reader for them.
+        Every bill below was downloaded as its published PDF, read into text locally, and published
+        as files you can read, search and reuse, each on a stable identifier.
       </p>
-
-      <ul className="stats">
-        <li className="stat">
-          <span className="stat__value">{state.catalogue.works.length.toLocaleString()}</span>
-          <span className="stat__label">Works</span>
+      <ul className="facts">
+        <li>
+          <strong>{total.toLocaleString()}</strong> bills
         </li>
-        <li className="stat">
-          <span className="stat__value">{expressions.toLocaleString()}</span>
-          <span className="stat__label">Expressions</span>
+        <li>
+          <strong>{expressions.toLocaleString()}</strong> texts in Malay and English
         </li>
-        <li className="stat">
-          <span className="stat__value">{state.catalogue.representations.length}</span>
-          <span className="stat__label">
-            {state.catalogue.representations.map((r) => FORMAT_NAMES[r] ?? r).join(", ")}
-          </span>
-        </li>
-        <li className="stat">
-          <span className="stat__value">{state.catalogue.publication_mode}</span>
-          <span className="stat__label">Publication mode</span>
-        </li>
+        {years.length > 0 ? (
+          <li>
+            <strong>
+              {years.at(-1)}–{years[0]}
+            </strong>
+          </li>
+        ) : null}
         {missing > 0 ? (
-          <li className="stat">
-            <span className="stat__value">{missing.toLocaleString()}</span>
-            <span className="stat__label">Missing</span>
+          <li>
+            <strong>{missing.toLocaleString()}</strong> missing
           </li>
         ) : null}
       </ul>
@@ -126,103 +115,101 @@ export function CataloguePage() {
         </div>
       ) : null}
 
-      <div className="filters">
-        <label className="field field--wide">
-          <span className="field__label">Search</span>
+      <div className="search" role="search">
+        <label className="search__box">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className="visually-hidden">Search</span>
           <input
             type="search"
             value={query}
-            placeholder="Title or identifier"
+            placeholder={`Search ${total.toLocaleString()} bills by title or number`}
             onChange={(event) => {
               setQuery(event.target.value);
               setShown(PAGE);
             }}
           />
         </label>
-        <label className="field">
-          <span className="field__label">Year</span>
-          <select
-            value={year}
-            onChange={(event) => {
-              setYear(event.target.value);
-              setShown(PAGE);
-            }}
-          >
-            <option value="">All years</option>
+        <div className="filters">
+          <Filter label="Year" value={year} onChange={setYearAndReset}>
+            <option value="">All</option>
             {years.map((value) => (
               <option key={value} value={value}>
                 {value}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field__label">Chamber</span>
-          <select
-            value={chamber}
-            onChange={(event) => {
-              setChamber(event.target.value);
-              setShown(PAGE);
-            }}
-          >
-            <option value="">Both chambers</option>
+          </Filter>
+          <Filter label="Chamber" value={chamber} onChange={setChamberAndReset}>
+            <option value="">Both</option>
             {Object.entries(CHAMBER_NAMES).map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field__label">Status</span>
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setShown(PAGE);
-            }}
-          >
-            <option value="">Any status</option>
+          </Filter>
+          <Filter label="Status" value={status} onChange={setStatusAndReset}>
+            <option value="">Any</option>
             {statuses.map((code) => (
               <option key={code} value={code}>
                 {STATUS_NAMES[code]}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field__label">Language</span>
-          <select
+          </Filter>
+          <Filter
+            label="Language"
             value={onlyPreferred ? "preferred" : ""}
-            onChange={(event) => {
-              setOnlyPreferred(event.target.value === "preferred");
+            onChange={(value) => {
+              setOnlyPreferred(value === "preferred");
               setShown(PAGE);
             }}
           >
-            <option value="">Any language</option>
+            <option value="">Any</option>
             {/* Not "hide the rest" — "show me only what I can actually read". A bill Parliament
                 published in both languages but that was only read in one is a gap in the corpus,
                 and a reader looking for their language should be able to see just the bills that
                 have it. */}
             <option value="preferred">Read in {LANGUAGE_NAMES[language]}</option>
-          </select>
-        </label>
-        <p className="filters__count">
-          {matches.length.toLocaleString()} of {state.catalogue.works.length.toLocaleString()}
-        </p>
+          </Filter>
+          <p className="filters__count" aria-live="polite">
+            {filtered
+              ? `${matches.length.toLocaleString()} of ${total.toLocaleString()} bills`
+              : `${total.toLocaleString()} bills`}
+          </p>
+        </div>
       </div>
 
       {matches.length === 0 ? (
         <p className="muted">No bill matches those filters.</p>
       ) : (
         <>
-          <ul className="works">
-            {matches.slice(0, shown).map((work) => (
-              <WorkRow key={work.uri} work={work} language={language} />
-            ))}
-          </ul>
+          {visible.map((group) => (
+            <section key={group.year} aria-labelledby={`year-${group.year}`}>
+              <div className="year">
+                <h2 id={`year-${group.year}`}>{group.year}</h2>
+                <span>
+                  {group.works.length.toLocaleString()}{" "}
+                  {group.works.length === 1 ? "bill" : "bills"}
+                </span>
+              </div>
+              <ul className="works">
+                {group.rows.map((work) => (
+                  <WorkRow key={work.uri} work={work} language={language} />
+                ))}
+              </ul>
+            </section>
+          ))}
           {shown < matches.length ? (
-            <p>
+            <p className="more">
               <button
                 className="button"
                 type="button"
@@ -236,24 +223,106 @@ export function CataloguePage() {
       )}
     </>
   );
+
+  function setYearAndReset(value: string) {
+    setYear(value);
+    setShown(PAGE);
+  }
+
+  function setChamberAndReset(value: string) {
+    setChamber(value);
+    setShown(PAGE);
+  }
+
+  function setStatusAndReset(value: string) {
+    setStatus(value);
+    setShown(PAGE);
+  }
+}
+
+/** One filter: a labelled select that shows it is narrowing the list when it is set. */
+function Filter({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className={value ? "filter filter--on" : "filter"}>
+      {label}
+      <select
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+interface YearGroup {
+  year: number | null;
+  works: Work[];
+}
+
+const numberOf = (work: Work) => Number.parseInt(identify(work)?.number ?? "", 10) || 0;
+
+/** The first `count` rows across the groups; each year heading still counts all its matches. */
+function firstRows(groups: YearGroup[], count: number): (YearGroup & { rows: Work[] })[] {
+  const visible: (YearGroup & { rows: Work[] })[] = [];
+  let left = count;
+  for (const group of groups) {
+    if (left <= 0) break;
+    const rows = group.works.slice(0, left);
+    left -= rows.length;
+    visible.push({ ...group, rows });
+  }
+  return visible;
+}
+
+/** The newest year first, and within a year the highest bill number first: the latest on top. */
+function byYear(works: Work[]): YearGroup[] {
+  const groups = new Map<number | null, Work[]>();
+  for (const work of works) {
+    const year = identify(work)?.year ?? null;
+    groups.set(year, [...(groups.get(year) ?? []), work]);
+  }
+  return [...groups.entries()]
+    .toSorted(([a], [b]) => (b ?? -Infinity) - (a ?? -Infinity))
+    .map(([year, group]) => ({
+      year,
+      works: group.toSorted(
+        (a, b) =>
+          numberOf(b) - numberOf(a) ||
+          (identify(a)?.chamber ?? "").localeCompare(identify(b)?.chamber ?? ""),
+      ),
+    }));
 }
 
 /**
  * One bill, linked straight to the expression the reader wants to read.
  *
- * The title and the link target both follow the chosen language, and the row says which languages
- * this bill was read in — so a reader can see at a glance that a bill exists in both, or only in
- * one, before clicking into it.
+ * The title and the link target both follow the chosen language, and the other language's title
+ * sits beneath it, so a reader sees at once that the bill exists in both — or only in one —
+ * before clicking into it.
  */
 function WorkRow({ work, language }: { work: Work; language: Language }) {
   const identity = identify(work);
-  const formats = new Set(work.expressions.flatMap((e) => e.files.map(formatOf)));
   const suspect = work.expressions.some((e) => e.reading?.suspect);
   const chosen = choose(work, language);
   const languages = languagesOf(work);
+  const title = titleFor(work, language);
+  const alternate = Object.values(work.titles).find((other) => other !== title);
 
   return (
-    <li className="work">
+    <li className={work.missing ? "work work--missing" : "work"}>
       <span className="work__number">
         {identity ? `${identity.chamber.toUpperCase()} ${identity.number}/${identity.year}` : "—"}
       </span>
@@ -261,30 +330,37 @@ function WorkRow({ work, language }: { work: Work; language: Language }) {
         {/* Straight to the reading, not to the Work page: a reader who has chosen a language has
             already answered the only question the Work page would ask them. A missing bill has no
             reading to go to, so its identifier leads to the Work page, which says why. */}
-        <Link to={chosen?.expression.uri ?? work.uri}>{titleFor(work, language)}</Link>
+        <Link to={chosen?.expression.uri ?? work.uri}>{title}</Link>
+        {alternate ? <span className="work__alt">{alternate}</span> : null}
       </span>
-      <span className="work__badges">
+      <span className="work__meta">
         {work.status && work.status !== "unknown" ? (
-          <span className={work.status === "passed" ? "pill pill--ok" : "pill"}>
+          <span className={statusTone(work.status)}>
             {STATUS_NAMES[work.status] ?? work.status}
           </span>
         ) : null}
-        {work.missing ? <span className="pill pill--bad">missing</span> : null}
-        {languages.map((code) => (
+        {work.missing ? <span className="pill pill--bad">Missing</span> : null}
+        {suspect ? (
           <span
-            className={code === language ? "pill pill--accent" : "pill"}
-            key={code}
-            title={LANGUAGE_NAMES[code]}
+            className="pill pill--warn"
+            title="The text of this bill may not have been read cleanly from its PDF"
           >
-            {code}
+            Check text
           </span>
-        ))}
-        {[...formats].toSorted().map((format) => (
-          <span className="pill" key={format}>
-            {FORMAT_NAMES[format] ?? format}
+        ) : null}
+        {languages.length > 0 ? (
+          <span className="langs">
+            {languages.map((code) => (
+              <span
+                key={code}
+                className={code === language ? "langs__chosen" : undefined}
+                title={LANGUAGE_NAMES[code]}
+              >
+                {code}
+              </span>
+            ))}
           </span>
-        ))}
-        {suspect ? <span className="pill pill--warn">reading suspect</span> : null}
+        ) : null}
       </span>
     </li>
   );

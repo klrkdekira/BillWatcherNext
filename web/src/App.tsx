@@ -21,7 +21,7 @@ const THEME_KEY = "billwatcher:theme";
  * always matches, and the browser takes the first match in document order, so prepending one wins
  * over the declared pair; removing it hands control back.
  */
-const THEME_COLORS: Record<string, string> = { light: "#f1ebdf", dark: "#211b15" };
+const THEME_COLORS: Record<string, string> = { light: "#ffffff", dark: "#121417" };
 const OVERRIDE_ID = "theme-color-override";
 
 function paintBrowserChrome(theme: string) {
@@ -101,6 +101,8 @@ function LanguageChooser() {
   );
 }
 
+const THEME_LABELS: Record<string, string> = { system: "System", light: "Light", dark: "Dark" };
+
 export function App() {
   const [theme, cycleTheme] = useTheme();
 
@@ -108,19 +110,22 @@ export function App() {
     <LanguageProvider>
       <CatalogueProvider>
         <header className="masthead">
-          <div className="masthead__inner">
+          <div className="inner">
             <p className="masthead__title">
               <Link to="/">Malaysian Parliament Bills</Link>
             </p>
-            <nav className="masthead__nav">
-              <a href={publishedUrl("index.json")}>index.json</a>
-              <a href={publishedUrl("definitions/jsonld-context.jsonld")}>JSON-LD context</a>
-              <a href={publishedUrl("checksums.sha256")}>checksums</a>
+            <div className="masthead__tools">
               <LanguageChooser />
-              <button className="theme-toggle" type="button" onClick={cycleTheme}>
-                theme: {theme}
+              <button
+                className="control"
+                type="button"
+                onClick={cycleTheme}
+                aria-label={`Theme: ${THEME_LABELS[theme] ?? theme}. Change theme`}
+              >
+                <span aria-hidden="true">◐</span>{" "}
+                <span className="control__label">{THEME_LABELS[theme] ?? theme}</span>
               </button>
-            </nav>
+            </div>
           </div>
         </header>
 
@@ -134,16 +139,34 @@ export function App() {
             />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
-
-          <footer className="footer">
-            <p>
-              Every page here is built from static files in this same tree. The identifiers are FRBR
-              paths under <code>/akn/my/bill/…</code>, and each one dereferences to the bytes it
-              names — no API sits between them.
-            </p>
-            <Licence />
-          </footer>
         </main>
+
+        <footer className="footer">
+          <div className="inner">
+            <div>
+              <p>
+                Every page here is built from static files in this same tree. The identifiers are
+                FRBR paths under <code>/akn/my/bill/…</code>, and each one opens the file it names;
+                no API sits between them.
+              </p>
+              <Licence />
+            </div>
+            <nav aria-label="Data">
+              <h2 className="section-label">Data</h2>
+              <ul>
+                <li>
+                  <a href={publishedUrl("index.json")}>index.json</a>
+                </li>
+                <li>
+                  <a href={publishedUrl("definitions/jsonld-context.jsonld")}>JSON-LD context</a>
+                </li>
+                <li>
+                  <a href={publishedUrl("checksums.sha256")}>checksums.sha256</a>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </footer>
       </CatalogueProvider>
     </LanguageProvider>
   );
@@ -156,13 +179,11 @@ function Licence() {
   const licence = state.catalogue.licence;
   if (!licence) {
     return (
-      <p className="muted">
-        No licence has been granted for this dataset yet. The bills' own text is Parliament's.
-      </p>
+      <p>No licence has been granted for this dataset yet. The bills' own text is Parliament's.</p>
     );
   }
   return (
-    <p className="muted">
+    <p>
       The structure, graph and catalogue are published under{" "}
       <a href={licence.url} rel="license">
         {licence.name}

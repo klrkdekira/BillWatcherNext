@@ -1,20 +1,22 @@
 /*
- * The design is the statute book, printed well.
+ * The design is a reference shelf: plain paper, one colour, and type set for long reading.
  *
- * The palette is the gazette's: warm letterpress ink on legal paper in light, the same room lit by
- * a lamp in dark. One maroon — the seal red of official Malaysian legal print — carries every link
- * and every active state; a gold ochre is reserved for the crest rule and the focus ring, and is
- * never text. Spectral (a serif drawn for long-form screen reading) sets the display and the
- * reading; IBM Plex Sans is the working face of the apparatus around it; IBM Plex Mono sets the
- * FRBR identifiers, which are content here, not decoration. All three are bundled at build time so
- * the site keeps its property of making no request to anyone else's server.
+ * The palette is deliberately small. White and cool greys in light, near-black in dark, and one
+ * blue — Parliament blue — that marks everything a reader can act on: links, the active tab, the
+ * focus ring. Status colours (passed, check, missing) are separate from the accent and only ever
+ * appear on status labels and notices.
+ *
+ * Literata, a serif drawn for reading books on screens, sets the reading, the titles and the
+ * display; its tall x-height and even stroke keep a long provision legible at 18px. IBM Plex Sans
+ * is the working face of the apparatus around it, including the clause headings, so they scan as
+ * labels rather than as more text. IBM Plex Mono sets the FRBR identifiers and bill numbers,
+ * which are content here, not decoration. All three are bundled at build time so the site keeps
+ * its property of making no request to anyone else's server.
  */
 
-@import "@fontsource/spectral/400.css";
-@import "@fontsource/spectral/400-italic.css";
-@import "@fontsource/spectral/500.css";
-@import "@fontsource/spectral/600.css";
-@import "@fontsource/spectral/600-italic.css";
+@import "@fontsource/literata/400.css";
+@import "@fontsource/literata/400-italic.css";
+@import "@fontsource/literata/600.css";
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
@@ -22,31 +24,22 @@
 @import "@fontsource/ibm-plex-mono/500.css";
 
 :root {
-  --ink: #241f19;
-  --ink-soft: #6d6154;
-  --paper: #faf6ef;
-  --surface: #f1ebdf;
-  --line: #ddd3c1;
-  --accent: #7d2230;
-  --accent-ink: #faf6ef;
-  --gold: #8a6414;
-  --focus: #9c6a00;
+  --ink: #1b1f24;
+  --ink-soft: #5a626d;
+  --paper: #ffffff;
+  --surface: #f5f6f8;
+  --line: #e0e3e8;
+  --accent: #1f4fa8;
+  --accent-ink: #ffffff;
   --ok: #2a6b45;
   --warn: #8a5200;
   --bad: #a12b2b;
 
-  /* A control that should read as raised off the surface it sits on, and the tinted grounds for
-     the warning and error notices. In light these are the paper and the surface the rules already
-     used; they only diverge in dark, where "raised" has to mean lighter rather than darker. */
-  --raised: #faf6ef;
-  --wash-warn: var(--surface);
-  --wash-bad: var(--surface);
+  --measure: 72rem;
+  --reading: 37rem;
+  --radius: 6px;
 
-  --measure: 68rem;
-  --radius: 0.25rem;
-  --gap: 1rem;
-
-  --serif: "Spectral", "Iowan Old Style", Palatino, Georgia, "Times New Roman", serif;
+  --serif: "Literata", "Iowan Old Style", Palatino, Georgia, "Times New Roman", serif;
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -54,71 +47,48 @@
 }
 
 /*
- * The lamp-lit room. The two blocks below carry the same palette — one for a reader who has asked
- * their system for dark, one for a reader who asked this site directly — and must stay in step.
- *
- * The accent is the point of the retune. Inverting the seal maroon by lightness alone bleached it
- * to a rose, which is the one thing an official red must not read as; this holds the maroon's hue
- * and its saturation and lifts only as far as legibility on the dark paper requires.
+ * Dark. The two blocks carry the same values — one for a reader whose system asks for dark, one
+ * for a reader who asked this site directly — and must stay in step. The blue is lifted until it
+ * holds the same contrast on the dark paper that the deep blue holds on white.
  *
  * `color-scheme` is declared here, not only on `:root`, because a reader can override the theme
- * against their system's. Without it, forcing dark on a light desktop leaves the native furniture
- * — select popups, scrollbars, the caret — rendering light against a dark page.
+ * against their system's; without it the native furniture — select popups, scrollbars, the caret
+ * — stays light on a dark page.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #dcd2c3;
-    --ink-soft: #a89b89;
-    --paper: #16120e;
-    --surface: #211b15;
-    --raised: #2b241c;
-    --line: #3a3128;
-    --accent: #e2626d;
-    --accent-ink: #2a1014;
-    --gold: #c99b3f;
-    --focus: #e3b341;
+    --ink: #e2e5e9;
+    --ink-soft: #9aa2ad;
+    --paper: #121417;
+    --surface: #1a1d21;
+    --line: #2c3138;
+    --accent: #82a9f5;
+    --accent-ink: #0f1a2e;
     --ok: #74c69a;
     --warn: #e0a95c;
     --bad: #f08a8a;
 
-    --wash-warn: color-mix(in oklab, var(--warn) 9%, var(--surface));
-    --wash-bad: color-mix(in oklab, var(--bad) 9%, var(--surface));
-
     color-scheme: dark;
-
-    /* Light text on a dark ground blooms, and this site is read at length. The ink is held a step
-       off white and the glyphs are smoothed, so a long provision does not glare. */
     -webkit-font-smoothing: antialiased;
   }
 }
 
 :root[data-theme="dark"] {
-  --ink: #dcd2c3;
-  --ink-soft: #a89b89;
-  --paper: #16120e;
-  --surface: #211b15;
-  --raised: #2b241c;
-  --line: #3a3128;
-  --accent: #e2626d;
-  --accent-ink: #2a1014;
-  --gold: #c99b3f;
-  --focus: #e3b341;
+  --ink: #e2e5e9;
+  --ink-soft: #9aa2ad;
+  --paper: #121417;
+  --surface: #1a1d21;
+  --line: #2c3138;
+  --accent: #82a9f5;
+  --accent-ink: #0f1a2e;
   --ok: #74c69a;
   --warn: #e0a95c;
   --bad: #f08a8a;
 
-  --wash-warn: color-mix(in oklab, var(--warn) 9%, var(--surface));
-  --wash-bad: color-mix(in oklab, var(--bad) 9%, var(--surface));
-
   color-scheme: dark;
-
-  /* Light text on a dark ground blooms, and this site is read at length. The ink is held a step
-     off white and the glyphs are smoothed, so a long provision does not glare. */
   -webkit-font-smoothing: antialiased;
 }
 
-/* The mirror of the above: a reader on a dark system who has asked this site for light needs the
-   native furniture to follow them back. */
 :root[data-theme="light"] {
   color-scheme: light;
 }
@@ -139,6 +109,12 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);
@@ -153,12 +129,17 @@ a {
 @media (prefers-reduced-motion: no-preference) {
   a,
   .button,
-  .theme-toggle,
-  .tab {
+  .control,
+  .tab,
+  .toc a {
     transition:
       color 120ms ease,
       background-color 120ms ease,
       border-color 120ms ease;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 }
 
@@ -167,7 +148,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -177,183 +158,227 @@ pre {
   font-size: 0.875em;
 }
 
-.shell {
+.visually-hidden,
+.chooser__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.inner {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: 0 1.25rem 4rem;
+  padding-inline: 1.5rem;
+}
+
+.shell {
+  flex: 1;
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2.25rem 1.5rem 4rem;
+}
+
+@media (max-width: 40rem) {
+  .inner,
+  .shell {
+    padding-inline: 1rem;
+  }
+
+  .shell {
+    padding-top: 1.5rem;
+  }
 }
 
 /* --- masthead ---------------------------------------------------------------------------- */
 
-/*
- * The signature of the whole site is the statute-book rule: a thick seal-maroon bar over a thin
- * gold hairline, the double rule that opens an Act in print. It closes the masthead here and the
- * page again at the footer, so every screen is bracketed the way a printed statute is.
- */
 .masthead {
-  background: var(--surface);
-  border-bottom: 1px solid var(--gold);
-  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.masthead::after {
-  content: "";
-  display: block;
-  height: 4px;
-  background: var(--accent);
-  margin-bottom: 3px;
-}
-
-.masthead__inner {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: 1rem 1.25rem;
+.masthead .inner {
   display: flex;
-  gap: var(--gap);
-  align-items: baseline;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
 }
 
 .masthead__title {
-  font-family: var(--serif);
-  font-size: 1.3rem;
-  font-weight: 600;
   margin: 0;
-  letter-spacing: -0.01em;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .masthead__title a {
-  color: inherit;
+  color: var(--ink);
   text-decoration: none;
 }
 
-.masthead__nav {
+.masthead__tools {
   margin-left: auto;
   display: flex;
-  gap: 1rem;
+  gap: 0.5rem;
   align-items: center;
-  font-size: 0.875rem;
 }
 
-.masthead__nav > a {
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  text-decoration-color: var(--line);
-}
-
-.masthead__nav > a:hover {
-  color: var(--accent);
-}
-
-/* --- buttons ----------------------------------------------------------------------------- */
-
-/* A control reads as pressable because it stands off the surface behind it. `--paper` did that in
-   light, where paper is the lighter of the two, and quietly did the opposite in dark, where the
-   button sank into the masthead. `--raised` means the same thing in both. */
-.button,
-.theme-toggle {
-  border: 1px solid var(--line);
-  background: var(--raised);
-  color: var(--ink-soft);
-  border-radius: var(--radius);
-  padding: 0.3rem 0.75rem;
+/* The two per-reader preferences, language and theme, share one quiet control shape. */
+.control,
+.chooser select {
   font: inherit;
   font-size: 0.8125rem;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.25rem 0.6rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.button:hover,
-.theme-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.control:hover,
+.chooser select:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .masthead__title {
+    font-size: 1rem;
+  }
+
+  .control__label {
+    display: none;
+  }
 }
 
 /* --- page furniture ---------------------------------------------------------------------- */
 
-.eyebrow {
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--gold);
-  margin: 0 0 0.35rem;
-}
-
 .display {
   font-family: var(--serif);
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.2;
-  margin: 0 0 0.5rem;
+  margin: 0;
   text-wrap: balance;
 }
 
 h1.display {
-  font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.6rem);
-}
-
-h2.display {
-  font-size: 1.35rem;
-  margin-top: 2.5rem;
-}
-
-.display--sub {
-  font-size: 1.0625rem;
-  margin-top: 1.5rem;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
 }
 
 .lede {
   font-family: var(--serif);
   font-size: 1.0625rem;
   color: var(--ink-soft);
-  max-width: 46rem;
-  margin: 0 0 2rem;
+  max-width: 40rem;
+  margin: 0.6rem 0 0;
+}
+
+.subtitle {
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  color: var(--ink-soft);
+  margin: 0.4rem 0 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .crumbs {
-  font-size: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
-  margin-bottom: 1rem;
+  margin: 0 0 0.75rem;
 }
 
 .crumbs a {
   color: var(--ink-soft);
 }
 
-/* --- stat cards -------------------------------------------------------------------------- */
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem;
-  margin: 0 0 2rem;
-  padding: 0;
-  list-style: none;
-}
-
-.stat {
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 0.75rem 0.9rem;
-}
-
-.stat__value {
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  font-weight: 600;
-  display: block;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat__label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.9rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
+}
+
+.section-label {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin: 0 0 0.75rem;
+}
+
+.identifier {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  word-break: break-all;
+  margin: 0;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+/* --- buttons ----------------------------------------------------------------------------- */
+
+.button {
+  display: inline-block;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--ink-soft);
+}
+
+.button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.button--primary:hover {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 88%, var(--ink));
 }
 
 /* --- pills ------------------------------------------------------------------------------- */
@@ -362,256 +387,523 @@ h2.display {
   display: inline-block;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 0.05rem 0.55rem;
+  padding: 0 0.5rem;
   font-family: var(--sans);
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 400;
+  line-height: 1.6;
   color: var(--ink-soft);
-  background: var(--paper);
   white-space: nowrap;
 }
 
-.pill--accent {
+.pill--ok,
+.pill--warn,
+.pill--bad {
+  border-color: color-mix(in oklab, var(--tone) 45%, transparent);
+  color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 8%, transparent);
+}
+
+.pill--ok {
+  --tone: var(--ok);
+}
+
+.pill--warn {
+  --tone: var(--warn);
+}
+
+.pill--bad {
+  --tone: var(--bad);
+}
+
+/* --- catalogue: search and filters ------------------------------------------------------- */
+
+.search {
+  margin-top: 1.75rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.search__box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 0.85rem;
+  background: var(--paper);
+}
+
+.search__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
+.search__box svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.search__box input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  padding: 0.65rem 0;
+}
+
+.search__box input:focus-visible {
+  outline: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 0 0 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+
+.filter select {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0.4rem 0.25rem 0;
+  cursor: pointer;
+}
+
+.filter--on {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.pill--bad {
-  border-color: var(--bad);
-  color: var(--bad);
-}
-
-.pill--warn {
-  border-color: var(--warn);
-  color: var(--warn);
-}
-
-.pill--ok {
-  border-color: var(--ok);
-  color: var(--ok);
-}
-
-/* --- progress ---------------------------------------------------------------------------- */
-
-.progress {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 0.75rem 1.5rem;
-  margin: 0.5rem 0 1.5rem;
-}
-
-.progress__chamber dt {
-  font-family: var(--sans);
-  font-weight: 600;
-}
-
-.progress__chamber dd {
-  margin: 0.15rem 0 0;
-}
-
-/* --- filters ----------------------------------------------------------------------------- */
-
-.filters {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.field__label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
-}
-
-.field input,
-.field select {
-  font: inherit;
-  padding: 0.4rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-  min-width: 8rem;
-}
-
-.field--wide input {
-  min-width: 20rem;
+.filter--on select {
+  color: var(--accent);
 }
 
 .filters__count {
-  margin-left: auto;
-  font-size: 0.875rem;
+  margin: 0 0 0 auto;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
-/* --- work list --------------------------------------------------------------------------- */
+@media (max-width: 40rem) {
+  .filters__count {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* --- catalogue: the list, by year -------------------------------------------------------- */
+
+.year {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 2.25rem 0 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.year h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+
+.year span {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
 
 .works {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
 }
 
 .work {
-  border-bottom: 1px solid var(--line);
-  padding: 0.9rem 0;
-  display: flex;
-  gap: var(--gap);
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
   align-items: baseline;
-  flex-wrap: wrap;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
-/* The bill's number, set as the gazette stamps it: mono, spaced, boxed. */
 .work__number {
   font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: 0.8rem;
   color: var(--ink-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.1rem 0.4rem;
-  min-width: 7.5rem;
-  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .work__title {
-  font-family: var(--serif);
-  font-size: 1.0625rem;
-  flex: 1 1 22rem;
+  min-width: 0;
 }
 
 .work__title a {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  color: var(--ink);
   text-decoration: none;
 }
 
 .work__title a:hover {
+  color: var(--accent);
   text-decoration: underline;
 }
 
-.work__badges {
-  display: flex;
-  gap: 0.35rem;
-  flex-wrap: wrap;
+.work--missing .work__title a {
+  color: var(--ink-soft);
 }
 
-/* --- resource groups --------------------------------------------------------------------- */
-
-.resources {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem;
-  padding: 0;
-  margin: 0 0 2rem;
-  list-style: none;
-}
-
-.resource {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.75rem 0.9rem;
-  background: var(--surface);
-}
-
-.resource__format {
-  font-family: var(--serif);
-  font-weight: 600;
+.work__alt {
   display: block;
+  margin-top: 0.1rem;
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
 }
 
-.resource__path {
+.work__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.langs {
+  display: inline-flex;
+  gap: 0.35rem;
   font-family: var(--mono);
   font-size: 0.75rem;
+  letter-spacing: 0.03em;
   color: var(--ink-soft);
-  word-break: break-all;
+  text-transform: uppercase;
+}
+
+.langs__chosen {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .work__number {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .work__meta {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .work__title {
+    grid-column: 1 / -1;
+  }
+}
+
+.more {
+  margin: 1.5rem 0 0;
 }
 
 /* --- tabs -------------------------------------------------------------------------------- */
 
 .tabs {
   display: flex;
-  gap: 0.25rem;
+  gap: 1.5rem;
   border-bottom: 1px solid var(--line);
-  margin: 2rem 0 1.5rem;
+  margin: 1.75rem 0 0;
 }
 
 .tab {
-  border: 1px solid transparent;
-  border-bottom: none;
-  background: none;
   font: inherit;
   font-size: 0.9375rem;
   color: var(--ink-soft);
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--radius) var(--radius) 0 0;
-  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.55rem 0;
   margin-bottom: -1px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
 }
 
 .tab[aria-selected="true"] {
-  border-color: var(--line);
-  border-top: 2px solid var(--accent);
-  border-bottom-color: var(--paper);
-  background: var(--paper);
   color: var(--ink);
-  font-weight: 600;
+  border-bottom-color: var(--accent);
+  font-weight: 500;
+}
+
+/* --- the language switch ----------------------------------------------------------------- */
+
+.switch {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2px;
+}
+
+.switch > * {
+  padding: 0.15rem 0.7rem;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.switch a:hover {
+  color: var(--accent);
+}
+
+.switch [aria-current="page"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (max-width: 40rem) {
+  .switch {
+    margin-left: 0;
+  }
+}
+
+/* --- the bill page: side panel and document ---------------------------------------------- */
+
+.document {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 3.5rem;
+  align-items: start;
+  margin-top: 2rem;
+}
+
+.document__main {
+  min-width: 0;
+}
+
+.panel {
+  position: sticky;
+  top: 1.25rem;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 1.75rem;
+  font-size: 0.85rem;
+}
+
+.panel__phone {
+  display: none;
+}
+
+@media (max-width: 52rem) {
+  .document {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+
+  .panel {
+    position: static;
+    max-height: none;
+    order: 2;
+    border-top: 1px solid var(--line);
+    padding-top: 1.5rem;
+  }
+
+  .panel .toc-block {
+    display: none;
+  }
+
+  .panel__phone {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .panel__phone summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .panel__phone .toc {
+    margin-top: 0.6rem;
+  }
+}
+
+.toc,
+.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc {
+  border-left: 1px solid var(--line);
+}
+
+.toc a {
+  display: block;
+  padding: 0.3rem 0 0.3rem 0.8rem;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  color: var(--ink-soft);
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.toc a:hover {
+  color: var(--ink);
+}
+
+.toc ul a {
+  padding-left: 1.4rem;
+}
+
+.toc__number {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.toc a[aria-current="true"] {
+  border-left-color: var(--accent);
+  color: var(--ink);
+}
+
+.toc a[aria-current="true"] .toc__number {
+  color: var(--accent);
+}
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.files a {
+  text-decoration: none;
+}
+
+.files a:hover {
+  text-decoration: underline;
+}
+
+.files small {
+  margin-left: 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--ink-soft);
 }
 
 /* --- the reading ------------------------------------------------------------------------- */
 
+/*
+ * The reading is set for comfort over a long text: 18px Literata on a line of about 65
+ * characters, in full ink rather than a softened grey.
+ *
+ * It carries two heading levels that mean different things. `h1`/`h2` is a division of the
+ * document — a Part, a Chapter, a Schedule, the capitals on a bill's cover — centred in small
+ * letterspaced sans, the way the paper sets it. `h3` is one provision's own heading, the line
+ * printed above a single clause; it is set upright in the sans face so the eye picks it up as a
+ * label on the paragraph beneath rather than as more of the text.
+ */
 .reading {
   font-family: var(--serif);
-  font-size: 1.0625rem;
-  line-height: 1.75;
-  max-width: 42rem;
+  font-size: 1.125rem;
+  line-height: 1.65;
+  max-width: var(--reading);
+  font-optical-sizing: auto;
+  overflow-wrap: break-word;
 }
 
-/*
- * The reading carries two heading levels that mean different things: `h2` is a division of the
- * document — a Part, a Chapter, a Schedule, the display capitals on a bill's cover — and `h3` is
- * one provision's own heading, the line printed above a single clause. The division is centred
- * and letterspaced the way the paper sets it; the provision heading stays in the text column,
- * where the eye picks it up as a label on the paragraph beneath rather than a new section.
- */
+@media (max-width: 40rem) {
+  .reading {
+    font-size: 1.0625rem;
+  }
+}
+
 .reading h1,
 .reading h2 {
-  font-size: 1.0625rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1.35;
-  margin: 2.5rem 0 1rem;
+  letter-spacing: 0.08em;
+  line-height: 1.45;
+  margin: 2.5rem 0 1.25rem;
   text-align: center;
   text-transform: uppercase;
+  text-wrap: balance;
+  scroll-margin-top: 1.5rem;
+}
+
+/* The lines of one division heading the paper broke over several lines stay together. */
+.reading h1 + h1,
+.reading h1 + h2,
+.reading h2 + h2 {
+  margin-top: -1rem;
+}
+
+.reading > :first-child {
+  margin-top: 0;
 }
 
 .reading h3 {
-  font-size: 1.0625rem;
-  font-style: italic;
+  font-family: var(--sans);
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
-  margin: 1.75rem 0 0.5rem;
+  margin: 1.75rem 0 0.4rem;
+}
+
+.reading p {
+  margin: 0 0 0.9em;
 }
 
 .reading blockquote {
-  margin: 1.25rem 0 1.25rem 1rem;
-  padding-left: 1rem;
+  margin: 1.25rem 0 1.25rem 0;
+  padding-left: 1.25em;
   border-left: 2px solid var(--line);
-  color: var(--ink-soft);
 }
 
 .reading hr {
@@ -621,9 +913,10 @@ h2.display {
   margin: 2.5rem auto;
 }
 
+/* Room for a three-digit marker: an arrangement of clauses runs past clause 100. */
 .reading ul,
 .reading ol {
-  padding-left: 1.5rem;
+  padding-left: 2.5em;
 }
 
 .reading li {
@@ -634,12 +927,14 @@ h2.display {
   border-collapse: collapse;
   font-family: var(--sans);
   font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .reading td,
 .reading th {
   border: 1px solid var(--line);
-  padding: 0.3rem 0.5rem;
+  padding: 0.35rem 0.55rem;
+  vertical-align: top;
 }
 
 .scroller {
@@ -668,7 +963,7 @@ h2.display {
   font-family: var(--mono);
   font-size: 0.8125rem;
   color: var(--accent);
-  margin-right: 0.5rem;
+  margin: 0 0.5rem 0 0.35rem;
 }
 
 .provision__heading {
@@ -688,105 +983,239 @@ pre.raw {
   border-radius: var(--radius);
   padding: 0.9rem;
   overflow-x: auto;
-  max-height: 32rem;
+  max-height: 36rem;
   line-height: 1.5;
 }
 
-/* --- states ------------------------------------------------------------------------------ */
+/* --- the bill overview ------------------------------------------------------------------- */
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  margin-top: 2.25rem;
+}
+
+@media (max-width: 52rem) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.overview__identifier {
+  margin-top: 1rem;
+}
+
+.texts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.text {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+}
+
+.text__language {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.text__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.text__title a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.text__title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.text__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.text__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.text__files a {
+  color: var(--ink-soft);
+}
+
+.chambers {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.chamber h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: baseline;
+  padding-bottom: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.step::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  justify-self: center;
+}
+
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(0.5rem - 0.5px);
+  top: 1.1rem;
+  bottom: -0.1rem;
+  width: 1px;
+  background: var(--line);
+}
+
+.step time {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chamber__presenter {
+  margin: 0.1rem 0 0 1.7rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* --- notices ----------------------------------------------------------------------------- */
 
 .notice {
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: 0.75rem 1rem;
-  margin: 1.5rem 0;
+  padding: 0.65rem 0.9rem;
+  margin: 1.25rem 0 0;
+  font-size: 0.9rem;
 }
 
-/* On paper a coloured rule down the margin is enough to mark a caveat, because the panel itself is
-   already darker than the page. In dark every panel shares one ground and the rule was carrying
-   the meaning alone, so the ground takes a wash of the same colour — nothing in light, where the
-   wash tokens resolve to the plain surface. */
-.notice--bad {
-  border-left-color: var(--bad);
-  background: var(--wash-bad);
+.notice p {
+  margin: 0 0 0.4rem;
+}
+
+.notice p:last-child {
+  margin-bottom: 0;
 }
 
 .notice--warn {
   border-left-color: var(--warn);
-  background: var(--wash-warn);
+  background: color-mix(in oklab, var(--warn) 6%, var(--paper));
 }
 
-.muted {
-  color: var(--ink-soft);
+.notice--bad {
+  border-left-color: var(--bad);
+  background: color-mix(in oklab, var(--bad) 6%, var(--paper));
 }
 
-/* The closing bracket of the page: the same double rule the masthead opens with. */
+/* --- footer ------------------------------------------------------------------------------ */
+
 .footer {
-  border-top: 4px solid var(--accent);
-  margin-top: 3rem;
-  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
   font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
-.footer::before {
-  content: "";
-  display: block;
-  height: 1px;
-  background: var(--gold);
-  margin-top: 3px;
-  margin-bottom: 0.75rem;
+.footer .inner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: 1.75rem 2rem;
 }
 
-/* The language chooser sits in the masthead beside the theme toggle, and is the same kind of
-   control: a per-reader preference, not navigation. It borrows the toggle's shape so the two read
-   as a pair rather than as a control and an afterthought. */
-.chooser {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
+@media (max-width: 40rem) {
+  .footer .inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.chooser__label {
-  /* Available to a screen reader, invisible in a masthead that is already dense. */
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.footer p {
+  margin: 0 0 0.5rem;
+  max-width: 44rem;
+}
+
+.footer ul {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.chooser select {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: var(--radius);
-  padding: 0.125rem 0.375rem;
+  display: grid;
+  gap: 0.25rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
 }
 
 /* --- print ------------------------------------------------------------------------------- */
 
 /*
- * The reading is legal text, and legal text gets printed. The apparatus — filters, tabs, theme
- * and language controls — is for the screen; the paper gets the statute.
+ * The reading is legal text, and legal text gets printed. The apparatus — filters, tabs, the
+ * side panel, theme and language controls — is for the screen; the paper gets the statute.
  */
 @media print {
-  .masthead__nav,
-  .filters,
+  .masthead__tools,
+  .search,
   .tabs,
-  .theme-toggle,
-  .footer::before {
+  .switch,
+  .panel,
+  .footer {
     display: none;
   }
 
   body {
     background: #fff;
     color: #000;
+  }
+
+  .document {
+    display: block;
   }
 
   .reading {

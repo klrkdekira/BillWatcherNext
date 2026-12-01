@@ -48,13 +48,13 @@ describe("the catalogue", () => {
   it("labels a reading the pipeline flagged as unreliable rather than hiding it", async () => {
     at("/");
     await screen.findByText("RUU Perbekalan 1990");
-    expect(screen.getAllByText("reading suspect").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Check text").length).toBeGreaterThan(0);
   });
 
   it("shows a bill Parliament lists but the release could not publish, labelled missing", async () => {
     at("/");
     await screen.findByText("RUU Perbekalan 1990");
-    expect(screen.getByText("missing")).toBeDefined();
+    expect(screen.getByText("Missing")).toBeDefined();
     // The default preference is English here, so the row carries the bill's English title.
     expect(
       screen.getByText("Malaysia Deposit Insurance Corporation (Amendment) Bill 2009"),
@@ -76,8 +76,9 @@ describe("the catalogue", () => {
   it("shows a bill's progress through each chamber on its work page", async () => {
     at("/akn/my/bill/dr/2024/11");
     expect(await screen.findByText("Progress")).toBeDefined();
-    expect(screen.getByText(/tabled 2024-07-08/)).toBeDefined();
-    expect(screen.getByText("Passed: 2024-07-16 – 2024-07-17")).toBeDefined();
+    expect(screen.getByText(/tabled 8 Jul 2024/)).toBeDefined();
+    // A sitting that ran over two days is shown as the span, in a reader's dates.
+    expect(screen.getByText("16 Jul 2024 – 17 Jul 2024")).toBeDefined();
     expect(screen.getByText("Presented by Menteri Sumber Manusia")).toBeDefined();
   });
 

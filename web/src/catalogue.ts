@@ -130,8 +130,30 @@ export const EVENT_NAMES: Record<string, string> = {
   passed: "Passed",
 };
 
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** An ISO date as a reader writes it, `22 Jun 2026`; anything unparseable is shown as given. */
+export function formatDate(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? iso : DATE.format(date);
+}
+
 export function formatSpan(span: DateSpan): string {
-  return span.end && span.end !== span.start ? `${span.start} – ${span.end}` : span.start;
+  return span.end && span.end !== span.start
+    ? `${formatDate(span.start)} – ${formatDate(span.end)}`
+    : formatDate(span.start);
+}
+
+/** The pill a status wears: passed is good, voted down is bad, everything else is plain. */
+export function statusTone(status: string | undefined): string {
+  if (status === "passed") return "pill pill--ok";
+  if (status === "defeated") return "pill pill--bad";
+  return "pill";
 }
 
 export const FORMAT_NAMES: Record<string, string> = {

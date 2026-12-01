@@ -5,11 +5,16 @@ import {
   CHAMBER_RECORD_NAMES,
   EVENT_NAMES,
   FORMAT_NAMES,
+  formatDate,
   formatOf,
   formatSpan,
+  identify,
   MISSING_REASONS,
   publishedUrl,
   STATUS_NAMES,
+  statusTone,
+  type ChamberRecord,
+  type DateSpan,
   type Work,
 } from "../catalogue";
 import { useCatalogue } from "../CatalogueContext";
@@ -36,33 +41,42 @@ export function WorkPage() {
   const work = state.catalogue.works.find((candidate) => candidate.uri === uri);
   if (!work) return <NotFoundPage />;
 
+  const identity = identify(work);
+  const title = titleFor(work, language);
+  const otherTitles = Object.values(work.titles).filter((other) => other !== title);
+  const expressions = [...work.expressions].toSorted(
+    (a, b) => Number(b.language === language) - Number(a.language === language),
+  );
+
   return (
     <>
-      <p className="crumbs">
-        <Link to="/">All bills</Link> › {CHAMBER_NAMES[chamber ?? ""] ?? chamber} › {year}
-      </p>
-      <h1 className="display">{titleFor(work, language)}</h1>
-      <p className="lede">
-        <code>{work.uri}</code>
-      </p>
-
-      <Progress work={work} />
-
-      {Object.entries(work.titles).length > 1 ? (
-        <>
-          <h2 className="display">Titles</h2>
-          <ul>
-            {Object.entries(work.titles).map(([code, title]) => (
-              <li key={code}>
-                <span className={code === language ? "pill pill--accent" : "pill"}>
-                  {LANGUAGE_NAMES[code] ?? code}
-                </span>{" "}
-                {title}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <nav className="crumbs" aria-label="Breadcrumbs">
+        <Link to="/">All bills</Link>
+        <span aria-hidden="true">›</span>
+        <span>{CHAMBER_NAMES[chamber ?? ""] ?? chamber}</span>
+        <span aria-hidden="true">›</span>
+        <span>{year}</span>
+      </nav>
+      <h1 className="display">{title}</h1>
+      {otherTitles.map((other) => (
+        <p className="subtitle" key={other}>
+          {other}
+        </p>
+      ))}
+      <div className="meta">
+        {work.status && work.status !== "unknown" ? (
+          <span className={statusTone(work.status)}>
+            {STATUS_NAMES[work.status] ?? work.status}
+          </span>
+        ) : null}
+        {identity ? (
+          <span>
+            Bill {identity.number} of {identity.year} ·{" "}
+            {CHAMBER_NAMES[identity.chamber] ?? identity.chamber}
+            {work.first_reading ? <> · tabled {formatDate(work.first_reading)}</> : null}
+          </span>
+        ) : null}
+      </div>
 
       {work.missing ? (
         <div className="notice notice--bad">
@@ -79,17 +93,6 @@ export function WorkPage() {
         </div>
       ) : null}
 
-      {work.missing ? null : (
-        <>
-          <h2 className="display">Expressions</h2>
-          <p className="muted">
-            One per language this bill was read in. The language is a permanent part of the
-            identifier, so a second reading in another language is a second expression rather than a
-            revision — the same bill, addressed two ways.
-          </p>
-        </>
-      )}
-
       {work.missing || languagesOf(work).includes(language) ? null : (
         <div className="notice notice--warn">
           <strong>Not read in {LANGUAGE_NAMES[language]}.</strong> Parliament publishes federal
@@ -101,69 +104,116 @@ export function WorkPage() {
         </div>
       )}
 
-      {[...work.expressions]
-        .toSorted((a, b) => Number(b.language === language) - Number(a.language === language))
-        .map((expression) => (
-          <section key={expression.uri}>
-            <h3 className="display display--sub">
-              <Link to={expression.uri}>{expression.title ?? expression.uri}</Link>{" "}
-              <span className="pill pill--accent">
-                {LANGUAGE_NAMES[expression.language] ?? expression.language}
-              </span>
-              {expression.reading?.suspect ? (
-                <span className="pill pill--warn"> reading suspect</span>
-              ) : null}
-            </h3>
-            <ul className="resources">
-              {expression.files.map((file) => (
-                <li className="resource" key={file}>
-                  <a className="resource__format" href={publishedUrl(file)}>
-                    {FORMAT_NAMES[formatOf(file)] ?? formatOf(file)}
-                  </a>
-                  <span className="resource__path">/{file}</span>
-                </li>
+      <div className="overview">
+        <section aria-labelledby="texts">
+          <h2 className="section-label" id="texts">
+            Read the bill
+          </h2>
+          {expressions.length === 0 ? (
+            <p className="muted">No text of this bill is published in this release.</p>
+          ) : (
+            <div className="texts">
+              {expressions.map((expression, index) => (
+                <article className="text" key={expression.uri}>
+                  <span className="text__language">
+                    {LANGUAGE_NAMES[expression.language] ?? expression.language}
+                    {expression.reading?.suspect ? (
+                      <>
+                        {" "}
+                        <span className="pill pill--warn">Check text</span>
+                      </>
+                    ) : null}
+                  </span>
+                  <h3 className="text__title">
+                    <Link to={expression.uri}>{expression.title ?? expression.uri}</Link>
+                  </h3>
+                  <div className="text__actions">
+                    <Link
+                      className={index === 0 ? "button button--primary" : "button"}
+                      to={expression.uri}
+                      hrefLang={expression.language}
+                    >
+                      Read in {LANGUAGE_NAMES[expression.language] ?? expression.language}
+                    </Link>
+                    <span className="text__files">
+                      {expression.files.map((file) => (
+                        <a
+                          key={file}
+                          href={publishedUrl(file)}
+                          title={FORMAT_NAMES[formatOf(file)] ?? formatOf(file)}
+                        >
+                          .{formatOf(file)}
+                        </a>
+                      ))}
+                    </span>
+                  </div>
+                </article>
               ))}
-            </ul>
-          </section>
-        ))}
+            </div>
+          )}
+          <p className="identifier overview__identifier">{work.uri}</p>
+        </section>
+
+        <Progress work={work} />
+      </div>
     </>
   );
+}
+
+const EVENT_ORDER = Object.keys(EVENT_NAMES);
+
+function rank(event: string): number {
+  const index = EVENT_ORDER.indexOf(event);
+  return index === -1 ? EVENT_ORDER.length : index;
+}
+
+/** A chamber's events in the order a bill passes through them, not the order the JSON keys sort. */
+function inOrder(dates: ChamberRecord["dates"]): [string, DateSpan[]][] {
+  return Object.entries(dates ?? {})
+    .map(([event, spans]): [string, DateSpan[]] => [event, spans ?? []])
+    .toSorted(([a], [b]) => rank(a) - rank(b));
 }
 
 /**
  * Where the bill is in Parliament, chamber by chamber, as the listings published it.
  *
- * The summary status is the last chamber's (see `billwatcher.lifecycle`); the per-chamber rows are
- * shown beside it because the two chambers publish separately and the reader should see both.
+ * The summary status is the last chamber's (see `billwatcher.lifecycle`); each chamber is shown
+ * as its own short timeline because the two chambers publish separately and the reader should
+ * see both.
  */
 function Progress({ work }: { work: Work }) {
   const chambers = work.chambers ?? [];
   if (chambers.length === 0) return null;
   return (
-    <>
-      <h2 className="display">Progress</h2>
-      <p>
-        <span className={work.status === "passed" ? "pill pill--ok" : "pill pill--accent"}>
-          {STATUS_NAMES[work.status ?? "unknown"] ?? work.status}
-        </span>
-        {work.first_reading ? <> · tabled {work.first_reading}</> : null}
-      </p>
-      <dl className="progress">
+    <section aria-labelledby="progress">
+      <h2 className="section-label" id="progress">
+        Progress
+      </h2>
+      <div className="chambers">
         {chambers.map((record) => (
-          <div className="progress__chamber" key={record.chamber}>
-            <dt>
-              {CHAMBER_RECORD_NAMES[record.chamber] ?? record.chamber}:{" "}
-              {STATUS_NAMES[record.status] ?? record.status}
-            </dt>
-            {Object.entries(record.dates ?? {}).map(([event, spans]) => (
-              <dd key={event}>
-                {EVENT_NAMES[event] ?? event}: {(spans ?? []).map(formatSpan).join(", ")}
-              </dd>
-            ))}
-            {record.presenter ? <dd className="muted">Presented by {record.presenter}</dd> : null}
+          <div className="chamber" key={record.chamber}>
+            <h3>
+              {CHAMBER_RECORD_NAMES[record.chamber] ?? record.chamber}
+              <span className={statusTone(record.status)}>
+                {STATUS_NAMES[record.status] ?? record.status}
+              </span>
+            </h3>
+            <ol className="steps">
+              {inOrder(record.dates).map(([event, spans]) => (
+                <li className="step" key={event}>
+                  <span>{EVENT_NAMES[event] ?? event}</span>
+                  <time dateTime={spans?.[0]?.start}>
+                    {(spans ?? []).map(formatSpan).join(", ")}
+                  </time>
+                </li>
+              ))}
+            </ol>
+            {record.presenter ? (
+              <p className="chamber__presenter">Presented by {record.presenter}</p>
+            ) : null}
           </div>
         ))}
-      </dl>
-    </>
+      </div>
+    </section>
   );
 }

@@ -97,9 +97,13 @@ describe("the catalogue in the reader's language", () => {
     fireEvent.change(screen.getByLabelText("Preferred language"), { target: { value: "ms" } });
 
     await waitFor(() => {
-      expect(screen.getByText("RUU Pemberian Mengikut Bilangan Orang 2026")).toBeTruthy();
+      expect(
+        screen.getByRole("link", { name: "RUU Pemberian Mengikut Bilangan Orang 2026" }),
+      ).toBeTruthy();
     });
-    expect(screen.queryByText("Capitation Grant Bill 2026")).toBeNull();
+    // The English title stays on the row as the second line, but the row now leads with Malay.
+    expect(screen.queryByRole("link", { name: "Capitation Grant Bill 2026" })).toBeNull();
+    expect(screen.getByText("Capitation Grant Bill 2026").className).toBe("work__alt");
   });
 
   it("links a bill straight to the reading in the chosen language", async () => {
@@ -119,7 +123,7 @@ describe("the catalogue in the reader's language", () => {
     fireEvent.change(screen.getByLabelText("Preferred language"), { target: { value: "ms" } });
     await screen.findByText("RUU Pemberian Mengikut Bilangan Orang 2026");
 
-    fireEvent.change(screen.getByPlaceholderText("Title or identifier"), {
+    fireEvent.change(screen.getByLabelText("Search"), {
       target: { value: "Capitation" },
     });
 
@@ -159,7 +163,7 @@ describe("one bill, addressed in two languages", () => {
   it("offers the same bill in the other language from a reading", async () => {
     at("/akn/my/bill/dr/2026/2/eng@");
 
-    const link = await screen.findByText("Read this bill in Bahasa Melayu");
+    const link = await screen.findByRole("link", { name: "Bahasa Melayu" });
     expect(link.getAttribute("href")).toBe("/akn/my/bill/dr/2026/2/msa@");
     expect(link.getAttribute("hreflang")).toBe("ms");
   });
